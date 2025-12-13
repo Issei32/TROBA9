@@ -1,5 +1,3 @@
-// src/components/IncidentForm.jsx
-
 import React, { useState, useEffect } from 'react';
 import {
   Dialog, DialogActions, DialogContent, DialogTitle, Button,
@@ -11,6 +9,7 @@ import AddPhotoAlternateIcon from '@mui/icons-material/AddPhotoAlternate';
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import { useSnackbar } from 'notistack';
+import dayjs from 'dayjs'; // Import thêm dayjs để format ngày
 
 // 1. IMPORT HOOK MỚI
 import useImageUpload from '../hooks/useImageUpload';
@@ -181,6 +180,22 @@ function IncidentForm({ open, onClose, onSubmit, rooms, contracts, tenants, init
                   sx={{ ...inputStyle, '& .MuiInputBase-input': { color: '#666' } }}
                 />
               </div>
+
+              {/* === HIỂN THỊ THÔNG TIN NGƯỜI TẠO (NẾU CÓ) === */}
+              {initialData?.createdBy && (
+                <div style={span2}>
+                  <Box sx={{ p: 1.5, bgcolor: '#f9f9f9', borderRadius: '8px', border: '1px solid #eee' }}>
+                    <Typography variant="body2" sx={{ fontSize: '13px', color: '#555' }}>
+                      <strong style={{color: '#333'}}>Tạo bởi:</strong> {initialData.createdBy.email}
+                    </Typography>
+                    <Typography variant="body2" sx={{ fontSize: '13px', color: '#555', mt: 0.5 }}>
+                      <strong style={{color: '#333'}}>Thời gian:</strong> {initialData.createdAt ? dayjs(initialData.createdAt).format('DD/MM/YYYY HH:mm') : '---'}
+                    </Typography>
+                  </Box>
+                </div>
+              )}
+              {/* ============================================= */}
+
               <div style={span2}>
                 <Typography sx={labelStyle}>Tiêu đề</Typography>
                 <TextField

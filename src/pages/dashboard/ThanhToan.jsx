@@ -1,9 +1,7 @@
-// src/pages/dashboard/ThanhToan.jsx
-
 import React, { useState, useEffect, useMemo } from 'react';
-import { 
+import {
   Button, TextField, InputAdornment, Box, IconButton, Tooltip, Typography,
-  Card, CardContent, Avatar, Paper, Chip 
+  Card, CardContent, Avatar, Paper, Chip
 } from '@mui/material';
 
 // Icons
@@ -21,8 +19,9 @@ import PaymentDetailModal from '../../components/PaymentDetailModal';
 import { useSnackbar } from 'notistack';
 import { useDashboardData } from '../../layouts/MainLayout';
 import { collection, query, onSnapshot, doc, updateDoc, arrayUnion } from "firebase/firestore";
-import { db } from '../../firebase/firebase'; 
+import { db } from '../../firebase/firebase';
 import dayjs from 'dayjs';
+
 // --- STAT CARD COMPONENT ---
 function StatCard({ title, value, icon, color, subText }) {
   return (
@@ -39,9 +38,9 @@ function StatCard({ title, value, icon, color, subText }) {
             {value}
           </Typography>
           {subText && (
-             <Typography variant="caption" color="text.secondary" sx={{ display: 'flex', alignItems: 'center', fontSize: '0.7rem' }}>
-                {subText}
-             </Typography>
+            <Typography variant="caption" color="text.secondary" sx={{ display: 'flex', alignItems: 'center', fontSize: '0.7rem' }}>
+              {subText}
+            </Typography>
           )}
         </Box>
       </CardContent>
@@ -54,70 +53,42 @@ const formatVND = (value) => (Number(value) || 0).toLocaleString('vi-VN') + ' đ
 function ThanhToan() {
   const { rooms } = useDashboardData();
   const { enqueueSnackbar } = useSnackbar();
-  
+
   const [invoices, setInvoices] = useState([]);
   const [loadingInvoices, setLoadingInvoices] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
-  const [showAll, setShowAll] = useState(false);
+  
+  // Modal State
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [transactionToView, setTransactionToView] = useState(null);
 
-  // DATA FETCHING
+  // --- 1. DATA FETCHING ---
+  // Lấy dữ liệu hóa đơn realtime để trích xuất lịch sử thanh toán
   useEffect(() => {
     const q = query(collection(db, "hoa-don"));
     const unsubscribe = onSnapshot(q, (querySnapshot) => {
       const invoicesList = [];
       querySnapshot.forEach((doc) => invoicesList.push({ id: doc.id, ...doc.data() }));
       setInvoices(invoicesList);
-      setLoadingInvoices(false); 
+      setLoadingInvoices(false);
+    }, (error) => {
+      console.error("Lỗi lấy dữ liệu hóa đơn:", error);
+      setLoadingInvoices(false);
     });
     return () => unsubscribe();
   }, []);
 
-  // HANDLERS
-  const handlePaymentSubmit = async (paymentData) => {
-    try {
-      const invoice = invoices.find(inv => inv.id === paymentData.invoiceId);
-      if (!invoice) return;
-
-      const daThanhToanMoi = (invoice.daThanhToan || 0) + paymentData.soTienTra;
-      const conLaiMoi = invoice.tongTien - daThanhToanMoi;
-      
-      let trangThaiMoi = "Chưa thanh toán";
-      if (conLaiMoi <= 0) trangThaiMoi = "Đã thanh toán";
-      else if (daThanhToanMoi > 0) trangThaiMoi = "Thanh toán một phần";
-
-      const invoiceRef = doc(db, "hoa-don", invoice.id);
-      await updateDoc(invoiceRef, {
-        daThanhToan: daThanhToanMoi,
-        conLai: conLaiMoi,
-        trangThai: trangThaiMoi,
-        lichSuThanhToan: arrayUnion({
-          ngay: paymentData.ngayThanhToan,
-          soTien: paymentData.soTienTra,
-          hinhThuc: paymentData.hinhThuc,
-          ghiChu: paymentData.ghiChu,
-          anhBienLai: paymentData.anhBienLai || '',
-          thoiGianTao: new Date(),
-          thongTinChiTiet: paymentData.thongTinChiTiet
-        })
-      });
-
-      enqueueSnackbar('Thêm thanh toán thành công!', { variant: 'success' });
-      setIsPaymentModalOpen(false);
-    } catch (error) {
-      console.error("Lỗi:", error); enqueueSnackbar('Thanh toán thất bại! Vui lòng thử lại.', { variant: 'error' });
-    }
-  };
-
-  // LOGIC
+  // --- 2. LOGIC XỬ LÝ DỮ LIỆU (QUAN TRỌNG) ---
+  
+  // Làm phẳng (Flatten) mảng hóa đơn thành mảng giao dịch
   const transactions = useMemo(() => {
     const allTransactions = [];
     invoices.forEach(inv => {
       if (inv.lichSuThanhToan && Array.isArray(inv.lichSuThanhToan)) {
         inv.lichSuThanhToan.forEach((trans, index) => {
+          // Tạo ID duy nhất cho mỗi giao dịch: ID Hóa đơn + Index
           allTransactions.push({
-            id: `${inv.id}_${index}`,
+            id: `${inv.id}_${index}`, 
             maHoaDon: inv.maHoaDon,
             phongId: inv.phongId,
             ...trans
@@ -125,13 +96,16 @@ function ThanhToan() {
         });
       }
     });
+    
+    // Sắp xếp theo thời gian mới nhất
     return allTransactions.sort((a, b) => {
-        const dateA = a.thoiGianTao ? a.thoiGianTao.seconds : 0;
-        const dateB = b.thoiGianTao ? b.thoiGianTao.seconds : 0;
-        return dateB - dateA;
+      const dateA = a.thoiGianTao?.seconds ? a.thoiGianTao.seconds : new Date(a.thoiGianTao).getTime() / 1000;
+      const dateB = b.thoiGianTao?.seconds ? b.thoiGianTao.seconds : new Date(b.thoiGianTao).getTime() / 1000;
+      return dateB - dateA;
     });
   }, [invoices]);
 
+  // Tính toán thống kê
   const stats = useMemo(() => {
     let totalCount = transactions.length;
     let ckCount = 0;
@@ -143,37 +117,80 @@ function ThanhToan() {
       if (t.hinhThuc === 'Chuyển khoản') ckCount++;
       if (t.hinhThuc === 'Tiền mặt') cashCount++;
       if (t.hinhThuc === 'Ví điện tử') walletCount++;
-      totalAmount += (t.soTien || 0);
+      totalAmount += Number(t.soTien || 0);
     });
     return { totalCount, ckCount, cashCount, walletCount, totalAmount };
   }, [transactions]);
 
-  const filteredTransactions = transactions.filter(t => 
-    t.maHoaDon.toLowerCase().includes(searchTerm.toLowerCase())
+  // Lọc theo tìm kiếm
+  const filteredTransactions = transactions.filter(t =>
+    (t.maHoaDon || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (t.ghiChu || '').toLowerCase().includes(searchTerm.toLowerCase())
   );
-  const displayedTransactions = showAll ? filteredTransactions : filteredTransactions.slice(0, 10);
 
+  // --- 3. HANDLERS ---
+
+  const handlePaymentSubmit = async (paymentData) => {
+    try {
+      const invoice = invoices.find(inv => inv.id === paymentData.invoiceId);
+      if (!invoice) return;
+
+      const daThanhToanMoi = (invoice.daThanhToan || 0) + Number(paymentData.soTienTra);
+      const conLaiMoi = invoice.tongTien - daThanhToanMoi;
+
+      let trangThaiMoi = "Chưa thanh toán";
+      if (conLaiMoi <= 0) trangThaiMoi = "Đã thanh toán";
+      else if (daThanhToanMoi > 0) trangThaiMoi = "Thanh toán một phần";
+
+      const invoiceRef = doc(db, "hoa-don", invoice.id);
+      
+      // Cập nhật Firebase
+      await updateDoc(invoiceRef, {
+        daThanhToan: daThanhToanMoi,
+        conLai: conLaiMoi,
+        trangThai: trangThaiMoi,
+        lichSuThanhToan: arrayUnion({
+          ngay: paymentData.ngayThanhToan,
+          soTien: Number(paymentData.soTienTra),
+          hinhThuc: paymentData.hinhThuc,
+          ghiChu: paymentData.ghiChu,
+          anhBienLai: paymentData.anhBienLai || '',
+          thoiGianTao: new Date(),
+          thongTinChiTiet: paymentData.thongTinChiTiet || null
+        })
+      });
+
+      enqueueSnackbar('Thêm thanh toán thành công!', { variant: 'success' });
+      setIsPaymentModalOpen(false);
+    } catch (error) {
+      console.error("Lỗi thanh toán:", error);
+      enqueueSnackbar('Thanh toán thất bại! Vui lòng thử lại.', { variant: 'error' });
+    }
+  };
+
+  // Helper lấy tên phòng
   const getRoomName = (phongId) => rooms.find(r => r.id === phongId)?.maPhong || '---';
-  
+
+  // Helper hiển thị thông tin chi tiết giao dịch
   const getTransactionInfo = (t) => {
     if (t.hinhThuc === 'Chuyển khoản') return (
-        <div style={{lineHeight: 1.3}}>
-            <div style={{fontWeight: 'bold', fontSize: '0.85rem'}}>{t.thongTinChiTiet?.nganHang || ''}</div>
-            <div style={{fontSize: '0.75rem', color: '#666'}}>{t.thongTinChiTiet?.soTaiKhoan || ''}</div>
-        </div>
+      <div style={{ lineHeight: 1.3 }}>
+        <div style={{ fontWeight: 'bold', fontSize: '0.85rem' }}>{t.thongTinChiTiet?.nganHang || ''}</div>
+        <div style={{ fontSize: '0.75rem', color: '#666' }}>{t.thongTinChiTiet?.soTaiKhoan || ''}</div>
+      </div>
     );
     if (t.hinhThuc === 'Ví điện tử') return (
-        <div style={{lineHeight: 1.3}}>
-            <div style={{fontWeight: 'bold', fontSize: '0.85rem'}}>{t.thongTinChiTiet?.viDienTu || ''}</div>
-            <div style={{fontSize: '0.75rem', color: '#666'}}>{t.thongTinChiTiet?.soTaiKhoan || ''}</div>
-        </div>
+      <div style={{ lineHeight: 1.3 }}>
+        <div style={{ fontWeight: 'bold', fontSize: '0.85rem' }}>{t.thongTinChiTiet?.viDienTu || ''}</div>
+        <div style={{ fontSize: '0.75rem', color: '#666' }}>{t.thongTinChiTiet?.soTaiKhoan || ''}</div>
+      </div>
     );
     return '---';
   };
 
-  if (loadingInvoices) return <h1>Đang tải...</h1>;
+  if (loadingInvoices) return <Typography sx={{p:3}}>Đang tải dữ liệu thanh toán...</Typography>;
 
-  // STYLES
+  // --- STYLES ---
   const containerStyle = {
     padding: '16px',
     backgroundColor: '#f4f6f8',
@@ -189,7 +206,7 @@ function ThanhToan() {
     display: 'grid',
     gridTemplateColumns: 'repeat(4, 1fr)',
     gap: '12px',
-    flexShrink: 0 
+    flexShrink: 0
   };
 
   return (
@@ -218,20 +235,20 @@ function ThanhToan() {
       </div>
 
       {/* 3. KHUNG BẢNG DỮ LIỆU */}
-      <Paper sx={{ 
-          flex: 1, 
-          display: 'flex', 
-          flexDirection: 'column', 
-          borderRadius: '12px', 
-          boxShadow: '0px 2px 10px rgba(0,0,0,0.05)', 
-          overflow: 'hidden',
-          p: 2
-        }}>
+      <Paper sx={{
+        flex: 1,
+        display: 'flex',
+        flexDirection: 'column',
+        borderRadius: '12px',
+        boxShadow: '0px 2px 10px rgba(0,0,0,0.05)',
+        overflow: 'hidden',
+        p: 2
+      }}>
         
         {/* TOOLBAR */}
         <Box sx={{ mb: 2 }}>
           <TextField
-            fullWidth variant="outlined" placeholder="Tìm kiếm theo mã hóa đơn..."
+            fullWidth variant="outlined" placeholder="Tìm kiếm theo mã hóa đơn, ghi chú..."
             value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
             size="small"
             slotProps={{
@@ -263,17 +280,17 @@ function ThanhToan() {
               </tr>
             </thead>
             <tbody>
-              {displayedTransactions.map((t) => (
+              {filteredTransactions.map((t) => (
                 <tr key={t.id}>
                   <td><strong>{t.maHoaDon}</strong></td>
                   <td>
-                    <Chip 
-                        label={t.hinhThuc} 
-                        size="small" 
-                        variant="outlined" 
-                        color={t.hinhThuc === 'Tiền mặt' ? 'success' : 'primary'} 
-                        icon={t.hinhThuc === 'Tiền mặt' ? <LocalAtmIcon fontSize="small"/> : <AccountBalanceIcon fontSize="small"/>}
-                        sx={{ fontWeight: 500 }}
+                    <Chip
+                      label={t.hinhThuc}
+                      size="small"
+                      variant="outlined"
+                      color={t.hinhThuc === 'Tiền mặt' ? 'success' : 'primary'}
+                      icon={t.hinhThuc === 'Tiền mặt' ? <LocalAtmIcon fontSize="small" /> : <AccountBalanceIcon fontSize="small" />}
+                      sx={{ fontWeight: 500 }}
                     />
                   </td>
                   <td>{getRoomName(t.phongId)}</td>
@@ -281,13 +298,12 @@ function ThanhToan() {
                   <td style={{ fontWeight: 'bold', color: '#2e7d32', textAlign: 'right' }}>{formatVND(t.soTien)}</td>
                   <td>{getTransactionInfo(t)}</td>
                   <td style={{ fontSize: '0.85rem', color: '#555', maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
-                      {t.ghiChu || '---'}
+                    {t.ghiChu || '---'}
                   </td>
-                  
                   <td style={{ textAlign: 'center' }}>
                     <Tooltip title="Xem chi tiết">
-                      <IconButton 
-                        onClick={() => setTransactionToView(t)} 
+                      <IconButton
+                        onClick={() => setTransactionToView(t)}
                         size="small"
                         sx={{ color: '#555', '&:hover': { color: 'black', backgroundColor: '#f0f0f0' } }}
                       >
@@ -297,8 +313,8 @@ function ThanhToan() {
                   </td>
                 </tr>
               ))}
-              {displayedTransactions.length === 0 && (
-                 <tr><td colSpan="8" style={{textAlign: 'center', padding: '20px', color: '#666'}}>Không tìm thấy giao dịch nào.</td></tr>
+              {filteredTransactions.length === 0 && (
+                <tr><td colSpan="8" style={{ textAlign: 'center', padding: '20px', color: '#666' }}>Không tìm thấy giao dịch nào.</td></tr>
               )}
             </tbody>
           </table>
@@ -306,7 +322,7 @@ function ThanhToan() {
       </Paper>
 
       {/* POPUPS */}
-      <PaymentModal 
+      <PaymentModal
         open={isPaymentModalOpen}
         onClose={() => setIsPaymentModalOpen(false)}
         invoice={null}
@@ -315,7 +331,7 @@ function ThanhToan() {
         onSubmit={handlePaymentSubmit}
       />
 
-      <PaymentDetailModal 
+      <PaymentDetailModal
         open={!!transactionToView}
         onClose={() => setTransactionToView(null)}
         transaction={transactionToView}

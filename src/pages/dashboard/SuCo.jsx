@@ -1,5 +1,3 @@
-// src/pages/dashboard/SuCo.jsx
-
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Button, TextField, InputAdornment, Box, Menu, MenuItem, Chip,
@@ -20,13 +18,14 @@ import DeleteIcon from '@mui/icons-material/Delete';
 
 // Components
 import { useDashboardData } from '../../layouts/MainLayout';
+import { useAuth } from '../../hooks/useAuth'; // Import useAuth
 import ActionMenu from '../../components/ActionMenu';
 import IncidentForm from '../../components/IncidentForm';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import { useSnackbar } from 'notistack';
 import {
   collection, query, onSnapshot,
-  addDoc, updateDoc, deleteDoc, doc, orderBy
+  addDoc, updateDoc, deleteDoc, doc, orderBy, getDoc
 } from "firebase/firestore";
 import { db } from '../../firebase/firebase';
 import dayjs from 'dayjs';
@@ -54,47 +53,115 @@ function StatCard({ title, value, icon, color }) {
 
 function SuCo() {
   const { rooms, contracts, tenants } = useDashboardData();
+  const { user } = useAuth(); // Lấy user hiện tại
   const { enqueueSnackbar } = useSnackbar();
 
   const [incidents, setIncidents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
+  const [userRole, setUserRole] = useState(null); // State lưu vai trò
 
-  // State Form
+  // State Form & Dialogs
   const [isFormOpen, setIsFormOpen] = useState(false);
   const [incidentToEdit, setIncidentToEdit] = useState(null);
   const [isViewMode, setIsViewMode] = useState(false);
   const [deleteDialog, setDeleteDialog] = useState({ open: false, item: null });
 
-  // State Menu Status (Menu riêng cho cột Trạng thái)
+  // State Menu Status
   const [anchorEl, setAnchorEl] = useState(null);
   const [selectedIncidentForStatus, setSelectedIncidentForStatus] = useState(null);
 
-  // DATA FETCHING
+  // --- 1. FETCH USER ROLE ---
   useEffect(() => {
-    const q = query(collection(db, "su-co"), orderBy("ngayBaoCao", "desc"));
+    const fetchRole = async () => {
+      if (user) {
+        try {
+          const userDoc = await getDoc(doc(db, "users", user.uid));
+          if (userDoc.exists()) {
+            setUserRole(userDoc.data().role || 'staff');
+          }
+        } catch (error) {
+          console.error("Lỗi lấy role:", error);
+        }
+      }
+    };
+    fetchRole();
+  }, [user]);
+
+  // --- 2. DATA FETCHING ---
+  useEffect(() => {
+    const q = query(collection(db, "su-co"), orderBy("createdAt", "desc")); // Sắp xếp theo ngày tạo
     const unsubscribe = onSnapshot(q, (snapshot) => {
-      const list = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      const list = snapshot.docs.map(doc => {
+        const data = doc.data();
+        return { 
+          id: doc.id, 
+          ...data,
+          // Xử lý an toàn cho ngày tháng
+          ngayBaoCao: data.ngayBaoCao?.toDate ? data.ngayBaoCao.toDate() : new Date(data.ngayBaoCao),
+          createdAt: data.createdAt?.toDate ? data.createdAt.toDate() : null
+        };
+      });
       setIncidents(list);
       setLoading(false);
     });
     return () => unsubscribe();
   }, []);
 
-  // HANDLERS
-  const handleOpenAdd = () => { setIncidentToEdit(null); setIsViewMode(false); setIsFormOpen(true); };
-  const handleEditClick = (item) => { setIncidentToEdit(item); setIsViewMode(false); setIsFormOpen(true); };
-  const handleViewClick = (item) => { setIncidentToEdit(item); setIsViewMode(true); setIsFormOpen(true); };
-  const handleCloseForm = () => { setIsFormOpen(false); setIncidentToEdit(null); setIsViewMode(false); }
+  // --- 3. HANDLERS ---
+  
+  const handleOpenAdd = () => { 
+    setIncidentToEdit(null); 
+    setIsViewMode(false); 
+    setIsFormOpen(true); 
+  };
+  
+  const handleEditClick = (item) => { 
+    setIncidentToEdit(item); 
+    setIsViewMode(false); 
+    setIsFormOpen(true); 
+  };
+  
+  const handleViewClick = (item) => { 
+    setIncidentToEdit(item); 
+    setIsViewMode(true); 
+    setIsFormOpen(true); 
+  };
+  
+  const handleCloseForm = () => { 
+    setIsFormOpen(false); 
+    setIncidentToEdit(null); 
+    setIsViewMode(false); 
+  };
 
+  // LOGIC LƯU TRỮ (BAO GỒM AUDIT LOG)
   const handleFormSubmit = async (data) => {
     try {
+      // Thông tin người thực hiện
+      const actorInfo = {
+        uid: user.uid,
+        email: user.email,
+        name: user.displayName || 'N/A'
+      };
+
       if (incidentToEdit) {
-        await updateDoc(doc(db, "su-co", incidentToEdit.id), data);
+        // --- CẬP NHẬT ---
+        await updateDoc(doc(db, "su-co", incidentToEdit.id), {
+          ...data,
+          updatedAt: new Date(),
+          updatedBy: actorInfo
+        });
         enqueueSnackbar('Cập nhật sự cố thành công!', { variant: 'success' });
         setIncidentToEdit(null);
       } else {
-        await addDoc(collection(db, "su-co"), data);
+        // --- THÊM MỚI ---
+        await addDoc(collection(db, "su-co"), {
+          ...data,
+          ngayBaoCao: new Date(), // Ngày báo cáo sự cố (nghiệp vụ)
+          trangThai: 'Mới',
+          createdAt: new Date(),  // Ngày tạo bản ghi (hệ thống)
+          createdBy: actorInfo
+        });
         enqueueSnackbar('Thêm báo cáo sự cố thành công!', { variant: 'success' });
         setIsFormOpen(false);
       }
@@ -126,12 +193,25 @@ function SuCo() {
     setSelectedIncidentForStatus(incident);
   };
 
-  const handleStatusClose = () => { setAnchorEl(null); setSelectedIncidentForStatus(null); };
+  const handleStatusClose = () => { 
+    setAnchorEl(null); 
+    setSelectedIncidentForStatus(null); 
+  };
 
   const handleChangeStatus = async (newStatus) => {
     if (selectedIncidentForStatus) {
       try {
-        await updateDoc(doc(db, "su-co", selectedIncidentForStatus.id), { trangThai: newStatus });
+        const actorInfo = {
+          uid: user.uid,
+          email: user.email,
+          name: user.displayName || 'N/A'
+        };
+
+        await updateDoc(doc(db, "su-co", selectedIncidentForStatus.id), { 
+          trangThai: newStatus,
+          updatedAt: new Date(),
+          updatedBy: actorInfo
+        });
         enqueueSnackbar(`Đã chuyển sang "${newStatus}"`, { variant: 'info' });
       } catch (error) {
         enqueueSnackbar('Lỗi cập nhật trạng thái', { variant: 'error' });
@@ -140,7 +220,7 @@ function SuCo() {
     handleStatusClose();
   };
 
-  // HELPER
+  // Helpers
   const getRoomName = (id) => rooms.find(r => r.id === id)?.maPhong || '---';
 
   const getStatusColor = (status) => {
@@ -152,7 +232,7 @@ function SuCo() {
     }
   };
 
-  // LOGIC
+  // Stats Logic
   const stats = useMemo(() => ({
     total: incidents.length,
     new: incidents.filter(i => i.trangThai === 'Mới').length,
@@ -161,13 +241,12 @@ function SuCo() {
   }), [incidents]);
 
   const filteredIncidents = incidents.filter(i =>
-    i.tieuDe.toLowerCase().includes(searchTerm.toLowerCase()) ||
+    (i.tieuDe || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
     getRoomName(i.phongId).toLowerCase().includes(searchTerm.toLowerCase())
   );
 
   if (loading) return <h1>Đang tải dữ liệu...</h1>;
 
-  // STYLES
   const containerStyle = {
     padding: '16px',
     backgroundColor: '#f4f6f8',
@@ -179,16 +258,9 @@ function SuCo() {
     boxSizing: 'border-box'
   };
 
-  const statsGridStyle = {
-    display: 'grid',
-    gridTemplateColumns: 'repeat(4, 1fr)',
-    gap: '12px',
-    flexShrink: 0
-  };
-
   return (
     <div style={containerStyle}>
-      {/* 1. HEADER */}
+      {/* HEADER */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0 }}>
         <Typography variant="h5" fontWeight="bold" sx={{ color: '#1a1a1a', fontSize: '1.25rem' }}>
           Quản lý Sự cố
@@ -202,54 +274,39 @@ function SuCo() {
         </Button>
       </Box>
 
-      {/* 2. STATS CARDS */}
-      <div style={statsGridStyle}>
+      {/* STATS */}
+      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px', flexShrink: 0 }}>
         <StatCard title="Tổng số sự cố" value={stats.total} icon={<ReportProblemIcon />} color="#1890ff" />
         <StatCard title="Mới tiếp nhận" value={stats.new} icon={<NewReleasesIcon />} color="#ff4842" />
         <StatCard title="Đang xử lý" value={stats.processing} icon={<BuildIcon />} color="#ffc107" />
         <StatCard title="Đã hoàn thành" value={stats.completed} icon={<CheckCircleIcon />} color="#00ab55" />
       </div>
 
-      {/* 3. KHUNG BẢNG DỮ LIỆU */}
-      <Paper sx={{
-        flex: 1,
-        display: 'flex',
-        flexDirection: 'column',
-        borderRadius: '12px',
-        boxShadow: '0px 2px 10px rgba(0,0,0,0.05)',
-        overflow: 'hidden',
-        p: 2
-      }}>
-        {/* TOOLBAR */}
+      {/* TABLE */}
+      <Paper sx={{ flex: 1, display: 'flex', flexDirection: 'column', borderRadius: '12px', boxShadow: '0px 2px 10px rgba(0,0,0,0.05)', overflow: 'hidden', p: 2 }}>
         <Box sx={{ mb: 2 }}>
           <TextField
             fullWidth variant="outlined" placeholder="Tìm kiếm theo tiêu đề, phòng..."
             value={searchTerm} onChange={(e) => setSearchTerm(e.target.value)}
             size="small"
-            slotProps={{
-              input: {
-                startAdornment: (
-                  <InputAdornment position="start">
-                    <SearchIcon />
-                  </InputAdornment>
-                ),
-              },
-            }}
+            slotProps={{ input: { startAdornment: (<InputAdornment position="start"><SearchIcon /></InputAdornment>) } }}
             sx={{ '& .MuiOutlinedInput-root': { borderRadius: '8px' } }}
           />
         </Box>
 
-        {/* TABLE CONTENT */}
         <Box sx={{ flexGrow: 1, overflow: 'auto' }}>
           <table className="styled-table" style={{ width: '100%', borderCollapse: 'collapse' }}>
             <thead style={{ position: 'sticky', top: 0, zIndex: 1, backgroundColor: '#fff' }}>
               <tr>
                 <th style={{ width: '25%' }}>Tiêu đề</th>
                 <th style={{ whiteSpace: 'nowrap' }}>Phòng</th>
+                
+                {/* 1. ĐÃ ĐỔI TÊN CỘT */}
                 <th style={{ width: '20%' }}>Khách thuê</th>
+                
                 <th style={{ whiteSpace: 'nowrap' }}>Loại</th>
                 <th style={{ whiteSpace: 'nowrap' }}>Trạng thái</th>
-                <th style={{ whiteSpace: 'nowrap' }}>Ngày báo cáo</th>
+                <th style={{ whiteSpace: 'nowrap' }}>Ngày tạo</th>
                 <th style={{ width: '50px' }}>Tùy chọn</th>
               </tr>
             </thead>
@@ -260,7 +317,12 @@ function SuCo() {
                   <tr key={item.id} style={{ borderBottom: '1px solid #f0f0f0' }}>
                     <td style={{ fontWeight: 500 }}>{item.tieuDe}</td>
                     <td><strong>{getRoomName(item.phongId)}</strong></td>
-                    <td>{item.tenNguoiBao}</td>
+                    
+                    {/* 2. CHỈ HIỂN THỊ TÊN NGƯỜI BÁO (KHÁCH) */}
+                    <td>
+                      {item.tenNguoiBao}
+                    </td>
+                    
                     <td><Chip label={item.loai} size="small" variant="outlined" /></td>
                     <td>
                       <Chip
@@ -273,9 +335,11 @@ function SuCo() {
                         sx={{ fontWeight: 'bold', cursor: isInteractive ? 'pointer' : 'default', opacity: isInteractive ? 1 : 0.9 }}
                       />
                     </td>
-                    <td style={{ fontSize: '0.85rem' }}>{dayjs(item.ngayBaoCao?.toDate()).format('DD/MM/YYYY')}</td>
+                    <td style={{ fontSize: '0.85rem' }}>
+                      {/* Hiển thị ngày tạo thực tế */}
+                      {item.createdAt ? dayjs(item.createdAt).format('DD/MM/YYYY HH:mm') : '---'}
+                    </td>
                     <td>
-                      {/* === ACTION MENU MỚI === */}
                       <ActionMenu>
                         <MenuItem onClick={() => handleViewClick(item)}>
                           <ListItemIcon><VisibilityIcon fontSize="small" /></ListItemIcon>
@@ -287,12 +351,14 @@ function SuCo() {
                           <ListItemText>Chỉnh sửa</ListItemText>
                         </MenuItem>
 
-                        <MenuItem onClick={() => handleDeleteClick(item)}>
-                          <ListItemIcon><DeleteIcon fontSize="small" color="error" /></ListItemIcon>
-                          <ListItemText sx={{ color: 'error.main' }}>Xóa</ListItemText>
-                        </MenuItem>
+                        {/* LOGIC ROLE: Chỉ Admin mới thấy nút Xóa */}
+                        {userRole === 'admin' && (
+                          <MenuItem onClick={() => handleDeleteClick(item)}>
+                            <ListItemIcon><DeleteIcon fontSize="small" color="error" /></ListItemIcon>
+                            <ListItemText sx={{ color: 'error.main' }}>Xóa</ListItemText>
+                          </MenuItem>
+                        )}
                       </ActionMenu>
-                      {/* ======================= */}
                     </td>
                   </tr>
                 );
