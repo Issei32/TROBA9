@@ -1,0 +1,559 @@
+/* =========================================
+   1. GLOBAL & RESET (Từ MainLayout.css + App.css gốc)
+   ========================================= */
+@import url('https://fonts.googleapis.com/css?family=Poppins:wght@500&display=swap');
+
+body {
+  margin: 0;
+  font-family: 'Poppins', Arial, sans-serif;
+  background-color: #f9fafb;
+}
+
+/* Layout chính (Chỉ khóa cuộn khi ở trong Dashboard) */
+.main-layout {
+  display: flex;
+  height: 100vh; /* Chiếm toàn bộ chiều cao màn hình */
+  overflow: hidden; /* Khóa layout Dashboard để không bị tràn ra ngoài */
+}
+
+/* Content Area (Nội dung bên phải Dashboard) */
+.content-area {
+  flex-grow: 1;
+  padding: 30px;
+  overflow-y: auto; /* Cho phép cuộn nội dung Dashboard */
+}
+
+/* --- Tùy chỉnh giao diện cho các ô nhập liệu bị khóa (Disabled / ReadOnly) --- */
+.MuiInputBase-root.Mui-disabled,
+.MuiFilledInput-root.Mui-disabled,
+.MuiOutlinedInput-root.Mui-disabled {
+  background-color: #ffffff !important; 
+  opacity: 1 !important;
+}
+
+.MuiInputBase-input.Mui-disabled {
+  -webkit-text-fill-color: #333333 !important;
+  color: #333333 !important;
+  font-weight: 500;
+}
+
+.MuiInputLabel-root.Mui-disabled {
+  color: #666666 !important;
+}
+
+.MuiFilledInput-root.Mui-disabled:before {
+  border-bottom-style: solid !important;
+  border-bottom-color: #e0e0e0 !important;
+}
+
+/* =========================================
+   2. AUTHENTICATION (Login/Register) - Từ Auth.css
+   ========================================= */
+.auth-container {
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  min-height: 100vh;
+  width: 100%;
+  background: url('https://images.unsplash.com/photo-1451187580459-43490279c0fa?q=80&w=2072&auto=format&fit=crop') no-repeat;
+  background-position: center;
+  background-size: cover;
+  font-family: 'Poppins', sans-serif;
+}
+
+.auth-container .form-box {
+  position: relative;
+  width: 400px;
+  min-height: 450px;
+  background: transparent;
+  border: 2px solid rgba(255, 255, 255, 0.5);
+  border-radius: 20px;
+  backdrop-filter: blur(15px);
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  padding: 40px;
+  box-shadow: 0 0 30px rgba(0, 0, 0, 0.5);
+}
+
+.auth-container .form-content {
+  width: 100%;
+}
+
+.auth-container h2 {
+  font-size: 2em;
+  color: #fff;
+  text-align: center;
+  margin-bottom: 30px;
+}
+
+.auth-container .inputbox {
+  position: relative;
+  margin: 30px 0;
+  width: 100%;
+  border-bottom: 2px solid #fff;
+}
+
+.auth-container .inputbox label {
+  position: absolute;
+  top: 50%;
+  left: 5px;
+  transform: translateY(-50%);
+  color: #fff;
+  font-size: 1em;
+  pointer-events: none;
+  transition: .5s;
+}
+
+.auth-container .inputbox input:focus ~ label,
+.auth-container .inputbox input:valid ~ label {
+  top: -5px;
+}
+
+.auth-container .inputbox input {
+  width: 100%;
+  height: 50px;
+  background: transparent;
+  border: none;
+  outline: none;
+  font-size: 1em;
+  padding: 0 35px 0 5px;
+  color: #fff;
+}
+
+.auth-container button {
+  width: 100%;
+  height: 40px;
+  border-radius: 40px;
+  background: #fff;
+  border: none;
+  outline: none;
+  cursor: pointer;
+  font-size: 1em;
+  font-weight: 600;
+  transition: .3s;
+  margin-top: 10px;
+  color: #333;
+}
+
+.auth-container button:hover {
+  background: rgba(255,255,255,0.8);
+}
+
+.auth-container button:disabled {
+  background: gray;
+  cursor: not-allowed;
+}
+
+.auth-container .register-link {
+  font-size: 0.9em;
+  color: #fff;
+  text-align: center;
+  margin: 25px 0 10px;
+}
+
+.auth-container .register-link p a {
+  text-decoration: none;
+  color: #fff;
+  font-weight: 600;
+  margin-left: 5px;
+}
+
+.auth-container .register-link p a:hover {
+  text-decoration: underline;
+}
+
+.auth-container .error-msg {
+  color: #ffcccc;
+  text-align: center;
+  font-size: 0.9em;
+  margin-bottom: 15px;
+  background: rgba(255, 0, 0, 0.2);
+  padding: 5px;
+  border-radius: 5px;
+}
+
+/* =========================================
+   3. SIDEBAR (Từ Sidebar.css)
+   ========================================= */
+.sidebar {
+  --sidebar-width: 250px;
+  --sidebar-width-collapsed: 60px;
+  --transition-speed: 0.3s;
+  
+  width: var(--sidebar-width);
+  min-width: var(--sidebar-width);
+  background-color: #ffffff;
+  border-right: 1px solid #e0e0e0;
+  display: flex;
+  flex-direction: column;
+  flex-shrink: 0;
+  position: relative;
+  z-index: 1000;
+  transition: all var(--transition-speed) ease;
+  white-space: nowrap;
+}
+
+/* TRẠNG THÁI THU GỌN */
+.sidebar.collapsed {
+  width: var(--sidebar-width-collapsed);
+  min-width: var(--sidebar-width-collapsed);
+}
+
+.sidebar.collapsed .sidebar-logo {
+  opacity: 0;
+  width: 0;
+  height: 0;
+  margin: 0;
+  padding: 0;
+  pointer-events: none;
+  visibility: hidden;
+}
+
+.sidebar.collapsed .sidebar-nav a {
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.sidebar.collapsed .sidebar-nav {
+  margin-top: 60px;
+  transition: margin-top var(--transition-speed) ease;
+}
+
+.sidebar.collapsed .menu-text {
+  display: none;
+}
+
+.sidebar.collapsed .user-profile-container {
+  justify-content: center;
+  padding-left: 0;
+  padding-right: 0;
+}
+
+.sidebar.collapsed .user-name {
+  display: none;
+}
+
+/* CÁC STYLE KHÁC */
+.sidebar-scroll-wrapper {
+  height: 100%;
+  overflow-y: auto;
+  overflow-x: hidden;
+  display: flex;
+  flex-direction: column;
+  padding: 20px 10px;
+  scrollbar-width: none;
+}
+
+.sidebar-logo {
+  width: 140px;
+  height: auto;
+  margin: 0 auto 30px auto;
+  display: block;
+  transition: all var(--transition-speed);
+}
+
+.sidebar-toggle {
+  position: absolute;
+  top: 24px;
+  right: 14px;
+  width: 28px;
+  height: 28px;
+  background-color: white;
+  border: 1px solid #e0e0e0;
+  border-radius: 50%;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  cursor: pointer;
+  z-index: 1001;
+  color: #555;
+  box-shadow: 0 2px 5px rgba(0,0,0,0.1);
+  transition: all var(--transition-speed);
+}
+
+.sidebar.collapsed .sidebar-toggle {
+  right: auto;
+  left: 50%;
+  top: 20px;
+  transform: translateX(-50%) rotate(180deg);
+}
+
+.sidebar-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 5px;
+  flex-grow: 1;
+  margin-top: 0;
+  transition: margin-top var(--transition-speed) ease;
+}
+
+.sidebar-nav a {
+  text-decoration: none;
+  color: #555;
+  padding: 10px 15px;
+  border-radius: 6px;
+  font-weight: 500;
+  font-size: 14px;
+  transition: all 0.2s;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.sidebar-nav a:hover { background-color: #f4f4f4; color: #000; }
+.sidebar-nav a.active { background-color: #e0f7ff; color: #007bff; }
+
+.menu-icon {
+  min-width: 24px;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.user-profile-container {
+  margin-top: auto;
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 10px;
+  border-radius: 8px;
+  cursor: pointer;
+  transition: background-color 0.2s;
+}
+
+.user-profile-container:hover { background-color: #f0f0f0; }
+.user-avatar {
+  border: 2px solid #333 !important;
+  width: 36px !important;
+  height: 36px !important;
+  min-width: 36px;
+}
+.user-name { font-weight: 600; color: #333333; font-size: 14px; }
+
+
+/* =========================================
+   4. TABLE & DATA (Từ Table.css)
+   ========================================= */
+.table-container {
+  background-color: #ffffff;
+  border-radius: 8px;
+  border: 1px solid #e0e0e0;
+  padding-bottom: 5px;
+  overflow-x: hidden; 
+  width: 100%;
+}
+
+.styled-table {
+  width: 100%;
+  border-collapse: collapse; 
+  font-size: 12px; 
+  table-layout: fixed;
+}
+
+.styled-table thead tr {
+  background-color: #f9fafb;
+  text-align: center;
+  border-bottom: 2px solid #aeaeae; 
+}
+
+.styled-table th {
+  padding: 10px 4px; 
+  font-weight: 700; 
+  color: #444;
+  vertical-align: middle;
+  white-space: normal; 
+  line-height: 1.2;   
+}
+
+.styled-table tbody tr {
+  border-bottom: 1px solid #dfdfdf; 
+  transition: background-color 0.2s;
+}
+
+.styled-table tbody tr:hover {
+  background-color: #f8f9fa;
+}
+
+.styled-table tbody tr:last-of-type {
+  border-bottom: none; 
+}
+
+.styled-table td {
+  padding: 8px 4px; 
+  vertical-align: top; 
+  color: #333;
+  white-space: normal;
+  word-break: break-word; 
+  overflow-wrap: break-word;
+  line-height: 1.4;
+  text-align: center; 
+  vertical-align: middle;
+}
+
+.styled-table th, .styled-table td {
+    text-align: center; 
+    vertical-align: middle;
+}
+
+.styled-table th:first-child, .styled-table td:first-child {
+    text-align: left;
+    padding-left: 15px; 
+}
+
+/* Định nghĩa màu sắc riêng */
+.styled-table td:nth-child(5) { color: #333; } 
+.styled-table td:nth-child(6) { color: #2e7d32; } 
+.styled-table td:nth-child(7) { color: #c62828; } 
+
+/* Status Tag */
+.status-tag {
+  display: inline-block;
+  padding: 2px 6px; 
+  border-radius: 4px;
+  font-size: 11px; 
+  font-weight: 600;
+  white-space: normal; 
+  text-align: center;
+}
+.status-green { background-color: #e9ffe0; color: #2e7d32; } 
+.status-red { background-color: #ffe2e0; color: #c62828; }
+.status-gray { background-color: #eee; color: #333; }
+.status-orange { background-color: #fff3e0; color: #e65100; }
+
+/* Action Menu */
+.action-menu-container { position: relative; display: inline-block; }
+.action-button { background: none; border: 1px solid #ddd; border-radius: 4px; font-size: 16px; font-weight: bold; cursor: pointer; padding: 0px 6px; line-height: 20px; color: #666; }
+.action-button:hover { background-color: #f0f0f0; color: #333; }
+
+
+/* =========================================
+   5. DETAIL PAGE (Từ DetailPage.css)
+   ========================================= */
+.detail-page-container {
+  max-width: 1200px;
+  margin: 0 auto;
+}
+
+.detail-title {
+  font-size: 2.5rem;
+  margin-bottom: 20px;
+}
+
+.detail-layout {
+  display: flex;
+  gap: 30px;
+}
+
+.detail-gallery {
+  flex: 2; 
+}
+
+.main-image-container {
+  width: 100%;
+  padding-top: 66.66%; 
+  position: relative;
+  background-color: #f0f0f0;
+  border-radius: 8px;
+  overflow: hidden;
+}
+
+.main-image-container img {
+  position: absolute;
+  top: 0;
+  left: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.placeholder-image {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  transform: translate(-50%,-50%);
+  color: #888;
+  font-size: 1.2rem;
+}
+
+.thumbnail-container {
+  display: flex;
+  gap: 10px;
+  margin-top: 15px;
+}
+
+.thumbnail-image {
+  width: 100px;
+  height: 75px;
+  border-radius: 4px;
+  overflow: hidden;
+  cursor: pointer;
+  border: 2px solid transparent;
+  transition: border-color 0.2s;
+}
+
+.thumbnail-image.active {
+  border-color: #007bff; 
+}
+
+.thumbnail-image img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.detail-info {
+  flex: 1; 
+}
+
+.info-table {
+  background-color: #ffffff;
+  border: 1px solid #e0e0e0;
+  border-radius: 8px;
+  padding: 20px;
+}
+
+.info-row {
+  display: flex;
+  justify-content: space-between;
+  padding: 12px 0;
+  border-bottom: 1px dashed #eee;
+  font-size: 16px;
+}
+
+.info-row:last-of-type {
+  border-bottom: none;
+}
+
+.info-label {
+  color: #555;
+  font-weight: 500;
+}
+
+.info-value {
+  font-weight: bold;
+}
+
+.info-row.price .info-label {
+  font-size: 24px;
+}
+
+.info-row.price .info-value {
+  font-size: 24px;
+  color: #007bff;
+}
+
+.description-section {
+  margin-top: 20px;
+}
+
+.description-section h3 {
+  border-bottom: 1px solid #eee;
+  padding-bottom: 5px;
+}
+
+.description-section p {
+  line-height: 1.6;
+  color: #333;
+}
