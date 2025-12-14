@@ -166,6 +166,25 @@ function PaymentDetailModal({ open, onClose, transaction }) {
 
         <Divider sx={{ my: 2 }} />
 
+        {/* === THÊM MỚI: HIỂN THỊ NGƯỜI TẠO === */}
+        <Box sx={{ mb: 2 }}>
+          <Typography variant="caption" color="textSecondary">
+            Người tạo giao dịch
+          </Typography>
+          <Typography variant="body1" fontWeight="bold">
+            {transaction.createdBy?.name || "Hệ thống"} 
+            <span style={{ fontWeight: "normal", color: "#666", fontSize: "0.85rem", marginLeft: "5px" }}>
+               ({transaction.createdBy?.email || "N/A"})
+            </span>
+          </Typography>
+          <Typography variant="caption" color="textSecondary" sx={{ fontStyle: "italic" }}>
+             Thời gian tạo: {transaction.thoiGianTao?.toDate ? dayjs(transaction.thoiGianTao.toDate()).format("DD/MM/YYYY HH:mm") : "---"}
+          </Typography>
+        </Box>
+        
+        <Divider sx={{ my: 2 }} />
+        {/* ==================================== */}
+
         {/* Ghi chú (Full width) */}
         {transaction.ghiChu && (
           <Box sx={{ mb: 2 }}>

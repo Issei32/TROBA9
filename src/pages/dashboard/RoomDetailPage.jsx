@@ -1,6 +1,6 @@
 // src/pages/dashboard/RoomDetailPage.jsx
 
-import React, { useState, useEffect } from 'react'; // Sửa: Thêm 'useEffect'
+import React, { useState, useEffect } from 'react'; 
 import { useDashboardData } from '../../layouts/MainLayout';
 import { useParams, Link } from 'react-router-dom';
 

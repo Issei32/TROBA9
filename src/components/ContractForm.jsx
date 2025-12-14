@@ -471,7 +471,7 @@ function ContractForm({ open, onClose, onSubmit, rooms, tenants, initialData = n
               </div>
 
               <div><TextField label="Giá điện (VND/kWh)" type="number" value={giaDien} onChange={(e) => setGiaDien(e.target.value)} onFocus={() => handleFocus(giaDien, setGiaDien)} onBlur={() => handleBlur(giaDien, setGiaDien)} fullWidth helperText={formatCurrency(giaDien)} /></div>
-              <div><TextField label="Giá nước (VND/Khối/Người)" type="number" value={giaNuoc} onChange={(e) => setGiaNuoc(e.target.value)} onFocus={() => handleFocus(giaNuoc, setGiaNuoc)} onBlur={() => handleBlur(giaNuoc, setGiaNuoc)} fullWidth helperText={formatCurrency(giaNuoc)} /></div>
+              <div><TextField label="Giá nước (VND/m³)" type="number" value={giaNuoc} onChange={(e) => setGiaNuoc(e.target.value)} onFocus={() => handleFocus(giaNuoc, setGiaNuoc)} onBlur={() => handleBlur(giaNuoc, setGiaNuoc)} fullWidth helperText={formatCurrency(giaNuoc)} /></div>
 
               <div><TextField label="Chỉ số điện đầu (kWh)" type="number" value={chiSoDienDau} onChange={(e) => setChiSoDienDau(e.target.value)} onFocus={() => handleFocus(chiSoDienDau, setChiSoDienDau)} onBlur={() => handleBlur(chiSoDienDau, setChiSoDienDau)} fullWidth /></div>
               <div><TextField label="Chỉ số nước đầu (m³)" type="number" value={chiSoNuocDau} onChange={(e) => setChiSoNuocDau(e.target.value)} onFocus={() => handleFocus(chiSoNuocDau, setChiSoNuocDau)} onBlur={() => handleBlur(chiSoNuocDau, setChiSoNuocDau)} fullWidth /></div>

@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Button, TextField, InputAdornment, Box, FormControl, InputLabel, Select, MenuItem,
-  Card, CardContent, Avatar, Typography, Paper, Chip, ListItemIcon, ListItemText
+  Card, CardContent, Avatar, Typography, Paper, Chip, ListItemIcon, ListItemText, TablePagination
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { useAuth } from '../../hooks/useAuth';
@@ -52,7 +52,15 @@ function HopDong() {
   const { enqueueSnackbar } = useSnackbar();
   const theme = useTheme();
   const { user } = useAuth(); // Lấy user
-
+  const [page, setPage] = useState(0); // Trang hiện tại
+  const [rowsPerPage, setRowsPerPage] = useState(10); // Số dòng mỗi trang
+  const handleChangePage = (event, newPage) => {
+    setPage(newPage);
+  }; // Xử lý thay đổi trang
+  const handleChangeRowsPerPage = (event) => { 
+    setRowsPerPage(parseInt(event.target.value, 10)); // Cập nhật số dòng mỗi trang
+    setPage(0);
+  }; // Xử lý thay đổi số dòng mỗi trang
   const [contracts, setContracts] = useState([]);
   const [loadingContracts, setLoadingContracts] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -367,7 +375,7 @@ function HopDong() {
               <tr><th>Mã Hợp Đồng</th><th>Phòng</th><th>Người đại diện</th><th>Thời hạn</th><th>Giá trị HĐ (tháng)</th><th>Trạng thái</th><th>Tùy chọn</th></tr>
             </thead>
             <tbody>
-              {filteredContracts.map((contract) => (
+              {filteredContracts.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage).map((contract) => (
                 <tr key={contract.id}>
                   <td><strong>{contract.maHopDong}</strong></td>
                   <td><strong>{getRoomName(contract.phongId)}</strong></td>
@@ -406,6 +414,16 @@ function HopDong() {
               {filteredContracts.length === 0 && <tr><td colSpan="7" style={{ padding: '20px', color: '#666' }}>Không tìm thấy hợp đồng nào.</td></tr>}
             </tbody>
           </table>
+          <TablePagination
+            rowsPerPageOptions={[5, 10, 25]}
+            component="div"
+            count={filteredContracts.length} // Tổng số dòng (sau khi lọc tìm kiếm)
+            rowsPerPage={rowsPerPage}
+            page={page}
+            onPageChange={handleChangePage}
+            onRowsPerPageChange={handleChangeRowsPerPage}
+            labelRowsPerPage="Số dòng:"
+          />
         </Box>
       </Paper>
 

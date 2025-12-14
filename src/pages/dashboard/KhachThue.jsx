@@ -3,7 +3,8 @@
 import React, { useState, useMemo, useEffect } from "react";
 import {
   Button, TextField, InputAdornment, Box, FormControl, InputLabel, Select, MenuItem,
-  Card, CardContent, Avatar, Typography, Paper, Chip, ListItemIcon, ListItemText
+  Card, CardContent, Avatar, Typography, Paper, Chip, ListItemIcon, ListItemText, TablePagination,
+  Dialog, DialogTitle, DialogContent, DialogActions, Grid, IconButton
 } from "@mui/material";
 import AddIcon from "@mui/icons-material/Add";
 import SearchIcon from "@mui/icons-material/Search";
@@ -14,15 +15,17 @@ import PersonAddIcon from '@mui/icons-material/PersonAdd';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
+import CloseIcon from '@mui/icons-material/Close';
 
 import TenantForm from "../../components/TenantForm";
 import ActionMenu from "../../components/ActionMenu";
 import ConfirmDialog from "../../components/ConfirmDialog";
 import { useSnackbar } from "notistack";
 import { useDashboardData } from "../../layouts/MainLayout";
-import { useAuth } from "../../hooks/useAuth"; // Import useAuth
+import { useAuth } from "../../hooks/useAuth"; 
 import { addDoc, updateDoc, deleteDoc, doc, collection, getDoc } from "firebase/firestore";
 import { db } from "../../firebase/firebase";
+import dayjs from "dayjs";
 
 // --- STAT CARD ---
 function StatCard({ title, value, icon, color }) {
@@ -39,10 +42,117 @@ function StatCard({ title, value, icon, color }) {
   );
 }
 
+// --- NEW COMPONENT: TENANT DETAIL MODAL ---
+function TenantDetailModal({ open, onClose, tenant, onPreviewImage }) {
+  if (!tenant) return null;
+
+  // Helper để render 1 dòng thông tin (Label + Value)
+  const DetailItem = ({ label, value }) => (
+    <Box sx={{ mb: 2 }}>
+      <Typography variant="caption" color="textSecondary" fontWeight="bold" display="block">
+        {label}
+      </Typography>
+      <Typography variant="body1" fontWeight="500" sx={{ color: '#333' }}>
+        {value || "---"}
+      </Typography>
+    </Box>
+  );
+
+  return (
+    <Dialog open={open} onClose={onClose} maxWidth="md" fullWidth>
+      <DialogTitle sx={{ fontWeight: 'bold', borderBottom: '1px solid #eee', display: 'flex', justifyContent: 'space-between', alignItems: 'center' }}>
+        Hồ sơ khách thuê
+        <IconButton onClick={onClose} size="small"><CloseIcon /></IconButton>
+      </DialogTitle>
+      <DialogContent sx={{ p: 3 }}>
+        {/* Phần thông tin dạng lưới 2 cột */}
+        <Box sx={{ display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '20px', mb: 3 }}>
+          <DetailItem label="Họ và tên" value={tenant.hoTen} />
+          <DetailItem label="Trạng thái" value={tenant.trangThai} />
+          
+          <DetailItem label="Số điện thoại" value={tenant.soDienThoai} />
+          <DetailItem label="Email" value={tenant.email} />
+          
+          <DetailItem label="CCCD" value={tenant.cccd} />
+          <DetailItem label="Ngày sinh" value={tenant.ngaySinh ? dayjs(tenant.ngaySinh).format('DD/MM/YYYY') : '---'} />
+          
+          <DetailItem label="Giới tính" value={tenant.gioiTinh} />
+          <DetailItem label="Nghề nghiệp" value={tenant.ngheNghiep} />
+          
+          <div style={{ gridColumn: 'span 2' }}>
+             <DetailItem label="Quê quán" value={tenant.queQuan} />
+          </div>
+        </Box>
+
+        {/* Phần ảnh CCCD */}
+        <Typography variant="subtitle1" fontWeight="bold" sx={{ mb: 2, borderTop: '1px dashed #ccc', pt: 2 }}>
+          Ảnh CCCD
+        </Typography>
+        <Box sx={{ display: 'flex', gap: 3, flexWrap: 'wrap' }}>
+          {/* Mặt trước */}
+          <Box>
+            <Typography variant="caption" display="block" sx={{ mb: 1, textAlign: 'center' }}>Mặt trước</Typography>
+            <Box 
+              onClick={() => tenant.cccdUrlFront && onPreviewImage(tenant.cccdUrlFront)}
+              sx={{ 
+                width: '200px', height: '130px', 
+                bgcolor: '#f5f5f5', borderRadius: '8px', 
+                border: '1px solid #ddd', overflow: 'hidden',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                cursor: tenant.cccdUrlFront ? 'pointer' : 'default',
+                '&:hover': tenant.cccdUrlFront ? { opacity: 0.8 } : {}
+              }}
+            >
+              {tenant.cccdUrlFront ? (
+                <img src={tenant.cccdUrlFront} alt="CCCD Trước" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              ) : (
+                <Typography variant="caption" color="textSecondary">Chưa có ảnh</Typography>
+              )}
+            </Box>
+          </Box>
+
+          {/* Mặt sau */}
+          <Box>
+            <Typography variant="caption" display="block" sx={{ mb: 1, textAlign: 'center' }}>Mặt sau</Typography>
+            <Box 
+              onClick={() => tenant.cccdUrlBack && onPreviewImage(tenant.cccdUrlBack)}
+              sx={{ 
+                width: '200px', height: '130px', 
+                bgcolor: '#f5f5f5', borderRadius: '8px', 
+                border: '1px solid #ddd', overflow: 'hidden',
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                cursor: tenant.cccdUrlBack ? 'pointer' : 'default',
+                '&:hover': tenant.cccdUrlBack ? { opacity: 0.8 } : {}
+              }}
+            >
+              {tenant.cccdUrlBack ? (
+                <img src={tenant.cccdUrlBack} alt="CCCD Sau" style={{ width: '100%', height: '100%', objectFit: 'cover' }} />
+              ) : (
+                <Typography variant="caption" color="textSecondary">Chưa có ảnh</Typography>
+              )}
+            </Box>
+          </Box>
+        </Box>
+      </DialogContent>
+      <DialogActions sx={{ p: 2, borderTop: '1px solid #eee' }}>
+        <Button onClick={onClose} variant="contained" sx={{ bgcolor: 'black', '&:hover': { bgcolor: '#333' } }}>
+          Đóng
+        </Button>
+      </DialogActions>
+    </Dialog>
+  );
+}
+
 function KhachThue() {
   const { rooms, tenants, loading } = useDashboardData();
-  const { user } = useAuth(); // Lấy user
+  const { user } = useAuth(); 
   const { enqueueSnackbar } = useSnackbar();
+  
+  // Pagination State
+  const [page, setPage] = useState(0); 
+  const [rowsPerPage, setRowsPerPage] = useState(10); 
+  const handleChangePage = (event, newPage) => { setPage(newPage); }; 
+  const handleChangeRowsPerPage = (event) => { setRowsPerPage(parseInt(event.target.value, 10)); setPage(0); }; 
 
   const [searchTerm, setSearchTerm] = useState("");
   const [isAddPopupOpen, setIsAddPopupOpen] = useState(false);
@@ -50,6 +160,10 @@ function KhachThue() {
   const [sortOrder, setSortOrder] = useState("phong");
   const [deleteDialog, setDeleteDialog] = useState({ open: false, item: null });
   const [userRole, setUserRole] = useState(null);
+
+  // --- STATE CHO XEM CHI TIẾT ---
+  const [tenantToView, setTenantToView] = useState(null); // Khách đang xem
+  const [previewImage, setPreviewImage] = useState(null); // Ảnh đang xem full
 
   // --- 1. LẤY ROLE ---
   useEffect(() => {
@@ -204,7 +318,7 @@ function KhachThue() {
               </tr>
             </thead>
             <tbody>
-              {filteredTenants.map((tenant) => (
+              {filteredTenants.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage).map((tenant) => (
                 <tr key={tenant.id}>
                   <td><strong>{tenant.hoTen}</strong></td>
                   <td>{tenant.soDienThoai || "---"}</td>
@@ -215,15 +329,17 @@ function KhachThue() {
                   <td>{getRoomName(tenant)}</td>
                   <td>
                     <ActionMenu>
-                      <MenuItem onClick={() => alert(`Thông tin chi tiết: ${tenant.hoTen}\nSĐT: ${tenant.soDienThoai}`)}>
+                      {/* === NÚT XEM CHI TIẾT SỬ DỤNG MODAL MỚI === */}
+                      <MenuItem onClick={() => setTenantToView(tenant)}>
                         <ListItemIcon><VisibilityIcon fontSize="small" /></ListItemIcon>
                         <ListItemText>Xem chi tiết</ListItemText>
                       </MenuItem>
+                      {/* ========================================= */}
+                      
                       <MenuItem onClick={() => setTenantToEdit(tenant)}>
                         <ListItemIcon><EditIcon fontSize="small" /></ListItemIcon>
                         <ListItemText>Chỉnh sửa</ListItemText>
                       </MenuItem>
-                      {/* CHECK ROLE ADMIN MỚI ĐƯỢC XÓA */}
                       {userRole === 'admin' && (
                         <MenuItem onClick={() => handleDeleteTenant(tenant)}>
                           <ListItemIcon><DeleteIcon fontSize="small" color="error" /></ListItemIcon>
@@ -237,12 +353,52 @@ function KhachThue() {
               {filteredTenants.length === 0 && (<tr><td colSpan="8" style={{ padding: '20px', color: '#666' }}>Không tìm thấy khách thuê nào.</td></tr>)}
             </tbody>
           </table>
+          <TablePagination
+            rowsPerPageOptions={[5, 10, 25]}
+            component="div"
+            count={filteredTenants.length} 
+            rowsPerPage={rowsPerPage}
+            page={page}
+            onPageChange={handleChangePage}
+            onRowsPerPageChange={handleChangeRowsPerPage}
+            labelRowsPerPage="Số dòng:"
+          />
         </Box>
       </Paper>
 
-      {/* POPUPS */}
+      {/* POPUPS FORM NHẬP LIỆU */}
       <TenantForm open={isAddPopupOpen} onClose={() => setIsAddPopupOpen(false)} onSubmit={handleSubmitForm} initialData={null} />
       {tenantToEdit && <TenantForm open={true} onClose={() => setTenantToEdit(null)} onSubmit={handleSubmitForm} initialData={tenantToEdit} />}
+      
+      {/* POPUP XEM CHI TIẾT (MỚI) */}
+      {tenantToView && (
+        <TenantDetailModal 
+          open={true} 
+          onClose={() => setTenantToView(null)} 
+          tenant={tenantToView} 
+          onPreviewImage={setPreviewImage} // Truyền hàm để mở full ảnh
+        />
+      )}
+
+      {/* POPUP XEM FULL ẢNH */}
+      <Dialog 
+        open={!!previewImage} 
+        onClose={() => setPreviewImage(null)} 
+        maxWidth="lg"
+        onClick={() => setPreviewImage(null)} // Click ra ngoài để đóng
+      >
+        <Box sx={{ position: 'relative', bgcolor: 'black', display: 'flex', justifyContent: 'center' }}>
+          <img src={previewImage} alt="Full Preview" style={{ maxWidth: '100%', maxHeight: '90vh', objectFit: 'contain' }} />
+          <IconButton 
+            onClick={() => setPreviewImage(null)}
+            sx={{ position: 'absolute', top: 10, right: 10, color: 'white', bgcolor: 'rgba(0,0,0,0.5)', '&:hover': { bgcolor: 'rgba(0,0,0,0.7)' } }}
+          >
+            <CloseIcon />
+          </IconButton>
+        </Box>
+      </Dialog>
+
+      {/* CONFIRM DIALOG */}
       <ConfirmDialog open={deleteDialog.open} onClose={() => setDeleteDialog({ ...deleteDialog, open: false })} onConfirm={handleConfirmDelete} title="Xác nhận xóa khách thuê" content={`Bạn có chắc chắn muốn xóa khách thuê "${deleteDialog.item?.hoTen}" không?`} />
     </div>
   );

@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Button, TextField, InputAdornment, Box, Menu, MenuItem, Chip,
-  Card, CardContent, Avatar, Typography, Paper, ListItemIcon, ListItemText
+  Card, CardContent, Avatar, Typography, Paper, ListItemIcon, ListItemText, TablePagination
 } from '@mui/material';
 
 // Icons
@@ -55,7 +55,15 @@ function SuCo() {
   const { rooms, contracts, tenants } = useDashboardData();
   const { user } = useAuth(); // Lấy user hiện tại
   const { enqueueSnackbar } = useSnackbar();
-
+  const [page, setPage] = useState(0); // Trang hiện tại
+  const [rowsPerPage, setRowsPerPage] = useState(10); // Số dòng mỗi trang
+  const handleChangePage = (event, newPage) => {
+    setPage(newPage);
+  }; // Xử lý thay đổi trang
+  const handleChangeRowsPerPage = (event) => {
+    setRowsPerPage(parseInt(event.target.value, 10));
+    setPage(0);
+  }; // Xử lý thay đổi số dòng mỗi trang
   const [incidents, setIncidents] = useState([]);
   const [loading, setLoading] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
@@ -311,7 +319,7 @@ function SuCo() {
               </tr>
             </thead>
             <tbody>
-              {filteredIncidents.map((item) => {
+              {filteredIncidents.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage).map((item) => {
                 const isInteractive = item.trangThai !== 'Hoàn thành';
                 return (
                   <tr key={item.id} style={{ borderBottom: '1px solid #f0f0f0' }}>
@@ -368,6 +376,16 @@ function SuCo() {
               )}
             </tbody>
           </table>
+          <TablePagination
+            rowsPerPageOptions={[5, 10, 25]}
+            component="div"
+            count={filteredIncidents.length} // Tổng số dòng (sau khi lọc tìm kiếm)
+            rowsPerPage={rowsPerPage}
+            page={page}
+            onPageChange={handleChangePage}
+            onRowsPerPageChange={handleChangeRowsPerPage}
+            labelRowsPerPage="Số dòng:"
+          />
         </Box>
       </Paper>
 

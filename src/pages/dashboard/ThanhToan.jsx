@@ -12,13 +12,18 @@ import LocalAtmIcon from '@mui/icons-material/LocalAtm';
 import AccountBalanceIcon from '@mui/icons-material/AccountBalance';
 import AccountBalanceWalletIcon from '@mui/icons-material/AccountBalanceWallet';
 import AttachMoneyIcon from '@mui/icons-material/AttachMoney';
+import DeleteIcon from '@mui/icons-material/Delete'; // Icon xóa
 
 // Components
 import PaymentModal from '../../components/PaymentModal';
 import PaymentDetailModal from '../../components/PaymentDetailModal';
+import ConfirmDialog from '../../components/ConfirmDialog';
 import { useSnackbar } from 'notistack';
 import { useDashboardData } from '../../layouts/MainLayout';
-import { collection, query, onSnapshot, doc, updateDoc, arrayUnion } from "firebase/firestore";
+import { useAuth } from '../../hooks/useAuth';
+
+// Firebase
+import { collection, query, onSnapshot, doc, orderBy, writeBatch, getDoc } from "firebase/firestore";
 import { db } from '../../firebase/firebase';
 import dayjs from 'dayjs';
 
@@ -52,65 +57,73 @@ const formatVND = (value) => (Number(value) || 0).toLocaleString('vi-VN') + ' đ
 
 function ThanhToan() {
   const { rooms } = useDashboardData();
+  const { user } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
 
   const [invoices, setInvoices] = useState([]);
-  const [loadingInvoices, setLoadingInvoices] = useState(true);
+  const [transactions, setTransactions] = useState([]);
+  const [loadingData, setLoadingData] = useState(true);
   const [searchTerm, setSearchTerm] = useState('');
   
   // Modal State
   const [isPaymentModalOpen, setIsPaymentModalOpen] = useState(false);
   const [transactionToView, setTransactionToView] = useState(null);
+  const [deleteDialog, setDeleteDialog] = useState({ open: false, item: null });
+  
+  // State Role
+  const [userRole, setUserRole] = useState(null);
 
-  // --- 1. DATA FETCHING ---
-  // Lấy dữ liệu hóa đơn realtime để trích xuất lịch sử thanh toán
+  // --- 1. DATA FETCHING & ROLE ---
+
+  // 1.1 Lấy Role User
+  useEffect(() => {
+    const fetchRole = async () => {
+      if (user) {
+        try {
+          const userDoc = await getDoc(doc(db, "users", user.uid));
+          if (userDoc.exists()) {
+            setUserRole(userDoc.data().role || 'staff');
+          }
+        } catch (error) {
+          console.error("Lỗi lấy role:", error);
+        }
+      }
+    };
+    fetchRole();
+  }, [user]);
+
+  // 1.2 Fetch Hóa đơn
   useEffect(() => {
     const q = query(collection(db, "hoa-don"));
-    const unsubscribe = onSnapshot(q, (querySnapshot) => {
-      const invoicesList = [];
-      querySnapshot.forEach((doc) => invoicesList.push({ id: doc.id, ...doc.data() }));
-      setInvoices(invoicesList);
-      setLoadingInvoices(false);
-    }, (error) => {
-      console.error("Lỗi lấy dữ liệu hóa đơn:", error);
-      setLoadingInvoices(false);
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const list = snapshot.docs.map(doc => ({ id: doc.id, ...doc.data() }));
+      setInvoices(list);
     });
     return () => unsubscribe();
   }, []);
 
-  // --- 2. LOGIC XỬ LÝ DỮ LIỆU (QUAN TRỌNG) ---
-  
-  // Làm phẳng (Flatten) mảng hóa đơn thành mảng giao dịch
-  const transactions = useMemo(() => {
-    const allTransactions = [];
-    invoices.forEach(inv => {
-      if (inv.lichSuThanhToan && Array.isArray(inv.lichSuThanhToan)) {
-        inv.lichSuThanhToan.forEach((trans, index) => {
-          // Tạo ID duy nhất cho mỗi giao dịch: ID Hóa đơn + Index
-          allTransactions.push({
-            id: `${inv.id}_${index}`, 
-            maHoaDon: inv.maHoaDon,
-            phongId: inv.phongId,
-            ...trans
-          });
-        });
-      }
+  // 1.3 Fetch Giao dịch
+  useEffect(() => {
+    const q = query(collection(db, "giao-dich"), orderBy("thoiGianTao", "desc"));
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      const list = snapshot.docs.map(doc => ({ 
+        id: doc.id, 
+        ...doc.data() 
+      }));
+      setTransactions(list);
+      setLoadingData(false);
+    }, (error) => {
+      console.error("Lỗi lấy dữ liệu giao dịch:", error);
+      setLoadingData(false);
     });
-    
-    // Sắp xếp theo thời gian mới nhất
-    return allTransactions.sort((a, b) => {
-      const dateA = a.thoiGianTao?.seconds ? a.thoiGianTao.seconds : new Date(a.thoiGianTao).getTime() / 1000;
-      const dateB = b.thoiGianTao?.seconds ? b.thoiGianTao.seconds : new Date(b.thoiGianTao).getTime() / 1000;
-      return dateB - dateA;
-    });
-  }, [invoices]);
+    return () => unsubscribe();
+  }, []);
 
-  // Tính toán thống kê
+  // --- 2. LOGIC TÍNH TOÁN ---
+  
   const stats = useMemo(() => {
     let totalCount = transactions.length;
-    let ckCount = 0;
-    let cashCount = 0;
-    let walletCount = 0;
+    let ckCount = 0; let cashCount = 0; let walletCount = 0;
     let totalAmount = 0;
 
     transactions.forEach(t => {
@@ -122,7 +135,6 @@ function ThanhToan() {
     return { totalCount, ckCount, cashCount, walletCount, totalAmount };
   }, [transactions]);
 
-  // Lọc theo tìm kiếm
   const filteredTransactions = transactions.filter(t =>
     (t.maHoaDon || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
     (t.ghiChu || '').toLowerCase().includes(searchTerm.toLowerCase())
@@ -130,10 +142,20 @@ function ThanhToan() {
 
   // --- 3. HANDLERS ---
 
+  // Xử lý Thêm thanh toán
   const handlePaymentSubmit = async (paymentData) => {
     try {
       const invoice = invoices.find(inv => inv.id === paymentData.invoiceId);
       if (!invoice) return;
+
+      const actorInfo = {
+        uid: user.uid,
+        email: user.email,
+        name: user.displayName || 'N/A',
+        role: userRole || 'staff'
+      };
+
+      const batch = writeBatch(db);
 
       const daThanhToanMoi = (invoice.daThanhToan || 0) + Number(paymentData.soTienTra);
       const conLaiMoi = invoice.tongTien - daThanhToanMoi;
@@ -143,24 +165,35 @@ function ThanhToan() {
       else if (daThanhToanMoi > 0) trangThaiMoi = "Thanh toán một phần";
 
       const invoiceRef = doc(db, "hoa-don", invoice.id);
-      
-      // Cập nhật Firebase
-      await updateDoc(invoiceRef, {
+      batch.update(invoiceRef, {
         daThanhToan: daThanhToanMoi,
         conLai: conLaiMoi,
         trangThai: trangThaiMoi,
-        lichSuThanhToan: arrayUnion({
-          ngay: paymentData.ngayThanhToan,
-          soTien: Number(paymentData.soTienTra),
-          hinhThuc: paymentData.hinhThuc,
-          ghiChu: paymentData.ghiChu,
-          anhBienLai: paymentData.anhBienLai || '',
-          thoiGianTao: new Date(),
-          thongTinChiTiet: paymentData.thongTinChiTiet || null
-        })
+        updatedAt: new Date(),
+        updatedBy: actorInfo
       });
 
-      enqueueSnackbar('Thêm thanh toán thành công!', { variant: 'success' });
+      const newTransactionRef = doc(collection(db, "giao-dich"));
+      const transactionData = {
+        invoiceId: invoice.id,
+        maHoaDon: invoice.maHoaDon,
+        phongId: invoice.phongId,
+        ngay: paymentData.ngayThanhToan,
+        soTien: Number(paymentData.soTienTra),
+        hinhThuc: paymentData.hinhThuc,
+        ghiChu: paymentData.ghiChu,
+        anhBienLai: paymentData.anhBienLai || '',
+        thongTinChiTiet: paymentData.thongTinChiTiet || null,
+        thoiGianTao: new Date(),
+        createdAt: new Date(),
+        createdBy: actorInfo
+      };
+      
+      batch.set(newTransactionRef, transactionData);
+
+      await batch.commit();
+
+      enqueueSnackbar('Ghi nhận thanh toán thành công!', { variant: 'success' });
       setIsPaymentModalOpen(false);
     } catch (error) {
       console.error("Lỗi thanh toán:", error);
@@ -168,10 +201,70 @@ function ThanhToan() {
     }
   };
 
-  // Helper lấy tên phòng
+  // Xử lý Xóa thanh toán
+  const handleDeleteClick = (transaction) => {
+    // Kiểm tra quyền 1 lần nữa ở hàm click cho chắc chắn
+    if (userRole !== 'admin') {
+      enqueueSnackbar('Bạn không có quyền xóa giao dịch!', { variant: 'error' });
+      return;
+    }
+    setDeleteDialog({ open: true, item: transaction });
+  };
+
+  const handleConfirmDelete = async () => {
+    const trans = deleteDialog.item;
+    if (!trans) return;
+
+    try {
+      const invoiceRef = doc(db, "hoa-don", trans.invoiceId);
+      const invoiceSnap = await getDoc(invoiceRef);
+      
+      if (!invoiceSnap.exists()) {
+        enqueueSnackbar('Hóa đơn gốc không còn tồn tại!', { variant: 'error' });
+        setDeleteDialog({ open: false, item: null });
+        return;
+      }
+
+      const invoiceData = invoiceSnap.data();
+      const batch = writeBatch(db);
+
+      const actorInfo = {
+        uid: user.uid,
+        email: user.email,
+        name: user.displayName || 'N/A'
+      };
+
+      const soTienBiHuy = Number(trans.soTien);
+      const daThanhToanMoi = (invoiceData.daThanhToan || 0) - soTienBiHuy;
+      const conLaiMoi = invoiceData.tongTien - daThanhToanMoi;
+
+      let trangThaiMoi = "Chưa thanh toán";
+      if (conLaiMoi <= 0) trangThaiMoi = "Đã thanh toán";
+      else if (daThanhToanMoi > 0) trangThaiMoi = "Thanh toán một phần";
+
+      batch.update(invoiceRef, {
+        daThanhToan: daThanhToanMoi,
+        conLai: conLaiMoi,
+        trangThai: trangThaiMoi,
+        updatedAt: new Date(),
+        updatedBy: actorInfo
+      });
+
+      batch.delete(doc(db, "giao-dich", trans.id));
+
+      await batch.commit();
+      enqueueSnackbar('Đã xóa giao dịch và cập nhật lại công nợ!', { variant: 'success' });
+
+    } catch (error) {
+      console.error("Lỗi xóa giao dịch:", error);
+      enqueueSnackbar('Xóa thất bại!', { variant: 'error' });
+    } finally {
+      setDeleteDialog({ open: false, item: null });
+    }
+  };
+
   const getRoomName = (phongId) => rooms.find(r => r.id === phongId)?.maPhong || '---';
 
-  // Helper hiển thị thông tin chi tiết giao dịch
   const getTransactionInfo = (t) => {
     if (t.hinhThuc === 'Chuyển khoản') return (
       <div style={{ lineHeight: 1.3 }}>
@@ -188,7 +281,7 @@ function ThanhToan() {
     return '---';
   };
 
-  if (loadingInvoices) return <Typography sx={{p:3}}>Đang tải dữ liệu thanh toán...</Typography>;
+  if (loadingData) return <Typography sx={{p:3}}>Đang tải dữ liệu giao dịch...</Typography>;
 
   // --- STYLES ---
   const containerStyle = {
@@ -274,9 +367,10 @@ function ThanhToan() {
                 <th>Phòng</th>
                 <th>Ngày TT</th>
                 <th style={{ textAlign: 'right' }}>Số tiền</th>
-                <th>Thông tin GD</th>
+                {/* ĐÃ XÓA CỘT NGƯỜI TẠO */}
+                <th>Thông tin GD</th> 
                 <th>Ghi chú</th>
-                <th style={{ textAlign: 'center', width: '80px' }}>Chi tiết</th>
+                <th style={{ textAlign: 'center', width: '100px' }}>Tùy chọn</th>
               </tr>
             </thead>
             <tbody>
@@ -294,9 +388,11 @@ function ThanhToan() {
                     />
                   </td>
                   <td>{getRoomName(t.phongId)}</td>
-                  <td style={{ fontSize: '0.85rem' }}>{dayjs(t.ngay).format('DD/MM/YYYY')}</td>
+                  <td style={{ fontSize: '0.85rem' }}>{t.ngay ? dayjs(t.ngay).format('DD/MM/YYYY') : '---'}</td>
                   <td style={{ fontWeight: 'bold', color: '#2e7d32', textAlign: 'right' }}>{formatVND(t.soTien)}</td>
+                  
                   <td>{getTransactionInfo(t)}</td>
+
                   <td style={{ fontSize: '0.85rem', color: '#555', maxWidth: '200px', overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>
                     {t.ghiChu || '---'}
                   </td>
@@ -305,11 +401,24 @@ function ThanhToan() {
                       <IconButton
                         onClick={() => setTransactionToView(t)}
                         size="small"
-                        sx={{ color: '#555', '&:hover': { color: 'black', backgroundColor: '#f0f0f0' } }}
+                        sx={{ color: '#1976d2', '&:hover': { backgroundColor: '#e3f2fd' } }}
                       >
                         <VisibilityIcon fontSize="small" />
                       </IconButton>
                     </Tooltip>
+                    
+                    {/* Nút Xóa - Chỉ hiển thị nếu là Admin */}
+                    {userRole === 'admin' && (
+                      <Tooltip title="Xóa giao dịch">
+                        <IconButton
+                          onClick={() => handleDeleteClick(t)}
+                          size="small"
+                          sx={{ color: '#d32f2f', '&:hover': { backgroundColor: '#ffebee' } }}
+                        >
+                          <DeleteIcon fontSize="small" />
+                        </IconButton>
+                      </Tooltip>
+                    )}
                   </td>
                 </tr>
               ))}
@@ -335,6 +444,15 @@ function ThanhToan() {
         open={!!transactionToView}
         onClose={() => setTransactionToView(null)}
         transaction={transactionToView}
+      />
+
+      {/* Dialog Xác nhận xóa */}
+      <ConfirmDialog
+        open={deleteDialog.open}
+        onClose={() => setDeleteDialog({ open: false, item: null })}
+        onConfirm={handleConfirmDelete}
+        title="Xác nhận xóa giao dịch"
+        content={`Bạn có chắc chắn muốn xóa giao dịch ${deleteDialog.item?.maHoaDon} (${formatVND(deleteDialog.item?.soTien)}) không? Hóa đơn sẽ được tính toán lại.`}
       />
     </div>
   );

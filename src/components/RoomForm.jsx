@@ -96,6 +96,12 @@ function RoomForm({ open, onClose, onSubmit, initialData = null }) {
     }
   }, [initialData, isEditMode, open]);
 
+  // === HÀM HELPER ĐỊNH DẠNG TIỀN ===
+  const formatCurrency = (value) => {
+    if (!value) return '';
+    return Number(value).toLocaleString('vi-VN');
+  };
+
   // === HÀM KIỂM TRA TRÙNG MÃ PHÒNG ===
   const checkDuplicateCode = async (code) => {
     try {
@@ -173,6 +179,10 @@ function RoomForm({ open, onClose, onSubmit, initialData = null }) {
 
   const isBusy = isLoading || isUploadingImage;
 
+  // Xử lý focus/blur để UX nhập số tốt hơn (xóa số 0 đầu)
+  const handleFocus = (val, setVal) => { if (val === 0 || val === '0') setVal(''); };
+  const handleBlur = (val, setVal) => { if (val === '' || val === null || isNaN(Number(val))) setVal(0); };
+
   return (
     <Dialog 
       open={open} 
@@ -216,10 +226,40 @@ function RoomForm({ open, onClose, onSubmit, initialData = null }) {
                   </Select>
                 </FormControl>
               </div>
-              <div style={span2}><TextField label="Diện tích (m²)" type="number" value={dienTich} onChange={(e) => setDienTich(e.target.value)} fullWidth /></div>
+              <div style={span2}><TextField label="Diện tích (m²)" type="number" value={dienTich} onChange={(e) => setDienTich(e.target.value)} onFocus={() => handleFocus(dienTich, setDienTich)} onBlur={() => handleBlur(dienTich, setDienTich)} fullWidth /></div>
               <div style={span2}><TextField label="Số người tối đa" type="number" value={soNguoi} onChange={(e) => setSoNguoi(e.target.value)} fullWidth /></div>
-              <div style={span2}><TextField label="Giá thuê (VND)*" type="number" value={giaThue} onChange={(e) => setGiaThue(e.target.value)} fullWidth required /></div>
-              <div style={span2}><TextField label="Tiền cọc (VND)" type="number" value={tienCoc} onChange={(e) => setTienCoc(e.target.value)} fullWidth /></div>
+              
+              {/* GIÁ THUÊ CÓ HELPER TEXT */}
+              <div style={span2}>
+                <TextField 
+                  label="Giá thuê (VND)*" 
+                  type="number" 
+                  value={giaThue} 
+                  onChange={(e) => setGiaThue(e.target.value)} 
+                  onFocus={() => handleFocus(giaThue, setGiaThue)}
+                  onBlur={() => handleBlur(giaThue, setGiaThue)}
+                  fullWidth 
+                  required
+                  helperText={giaThue ? `${formatCurrency(giaThue)}` : ''}
+                  FormHelperTextProps={{ sx: { color: 'rgba(166, 166, 166, 1)', fontWeight: 'bold' } }}
+                />
+              </div>
+
+              {/* TIỀN CỌC CÓ HELPER TEXT */}
+              <div style={span2}>
+                <TextField 
+                  label="Tiền cọc (VND)" 
+                  type="number" 
+                  value={tienCoc} 
+                  onChange={(e) => setTienCoc(e.target.value)} 
+                  onFocus={() => handleFocus(tienCoc, setTienCoc)}
+                  onBlur={() => handleBlur(tienCoc, setTienCoc)}
+                  fullWidth 
+                  helperText={tienCoc ? `${formatCurrency(tienCoc)}` : ''}
+                  FormHelperTextProps={{ sx: { color: 'rgba(166, 166, 166, 1)', fontWeight: 'bold' } }}
+                />
+              </div>
+
               <div style={span4}><TextField label="Mô tả" value={moTa} onChange={(e) => setMoTa(e.target.value)} multiline rows={3} fullWidth /></div>
             </div>
           )}

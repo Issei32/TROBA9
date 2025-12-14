@@ -153,7 +153,7 @@ function CaiDat() {
                 </Grid>
                 <Grid item xs={12}>
                   <TextField 
-                    label="Giá nước (Khối/Người)" fullWidth type="number"
+                    label="Giá nước (m³)" fullWidth type="number"
                     value={giaNuocMacDinh} onChange={(e) => setGiaNuocMacDinh(e.target.value)}
                     slotProps={{ input: { endAdornment: <InputAdornment position="end">đ</InputAdornment> } }}
                   />

@@ -5,7 +5,7 @@ import { useNavigate } from 'react-router-dom';
 import {
   Button, Box, FormControl, InputLabel, Select, MenuItem, TextField, InputAdornment,
   Card, CardContent, Avatar, Typography, Paper, Chip,
-  Dialog, DialogTitle, DialogContent, List, ListItem, ListItemText, Divider,
+  Dialog, DialogTitle, DialogContent, List, ListItem, ListItemText, Divider, TablePagination,
   ListItemIcon
 } from '@mui/material';
 // Icons
@@ -103,7 +103,17 @@ function QuanLyPhong() {
   const { user } = useAuth(); // Lấy user
   const navigate = useNavigate();
   const { enqueueSnackbar } = useSnackbar();
+  const [page, setPage] = useState(0); // Trang hiện tại
+  const [rowsPerPage, setRowsPerPage] = useState(10); // Số dòng mỗi trang
+  const handleChangePage = (event, newPage) => {
+    setPage(newPage);
+  }; // Xử lý thay đổi trang
+  const handleChangeRowsPerPage = (event) => {
+    setRowsPerPage(parseInt(event.target.value, 10));
+    setPage(0);
+  }; // Xử lý thay đổi số dòng mỗi trang
 
+  // --- STATE QUẢN LÝ ---
   const [isAddPopupOpen, setIsAddPopupOpen] = useState(false);
   const [roomToEdit, setRoomToEdit] = useState(null);
   const [deleteDialog, setDeleteDialog] = useState({ open: false, item: null });
@@ -209,9 +219,7 @@ function QuanLyPhong() {
 
     return (
       <Box sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center' }}>
-        <Typography variant="body2" fontWeight="bold">
-          {representative.hoTen} <Typography component="span" variant="caption" color="success.main" sx={{ fontWeight: 'bold' }}>(đại diện)</Typography>
-        </Typography>
+        <Typography variant="body2" fontWeight="bold">{representative.hoTen}</Typography>
         {countOthers > 0 && (
           <Typography variant="caption" sx={{ color: '#1976d2', cursor: 'pointer', textDecoration: 'underline', '&:hover': { color: '#115293' }, mt: 0.5 }}
             onClick={() => setTenantListDialog({ open: true, roomName: room.maPhong, list: tenantsInRoom })}
@@ -275,7 +283,7 @@ function QuanLyPhong() {
               </tr>
             </thead>
             <tbody>
-              {filteredRooms.map((room) => (
+              {filteredRooms.slice(page * rowsPerPage, page * rowsPerPage + rowsPerPage).map((room) => (
                 <tr key={room.id}>
                   <td><strong>{room.maPhong}</strong></td>
                   <td>{room.dienTich ? `${room.dienTich} m²` : "---"}</td>
@@ -307,6 +315,16 @@ function QuanLyPhong() {
               {filteredRooms.length === 0 && (<tr><td colSpan="7" style={{ padding: '20px', color: '#666' }}>Không tìm thấy phòng nào.</td></tr>)}
             </tbody>
           </table>
+          <TablePagination
+            rowsPerPageOptions={[5, 10, 25]}
+            component="div"
+            count={filteredRooms.length} // Tổng số dòng (sau khi lọc tìm kiếm)
+            rowsPerPage={rowsPerPage}
+            page={page}
+            onPageChange={handleChangePage}
+            onRowsPerPageChange={handleChangeRowsPerPage}
+            labelRowsPerPage="Số dòng:"
+          />
         </Box>
       </Paper>
 
