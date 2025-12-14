@@ -1,15 +1,10 @@
 // src/App.jsx
-
-import React from 'react';
 import { 
   createBrowserRouter, 
   createRoutesFromElements, 
   Route, 
   RouterProvider 
 } from 'react-router-dom';
-
-// Import hook
-import { useAuth } from './hooks/useAuth'; 
 
 // Import các trang
 import LandingPage from './pages/LandingPage';

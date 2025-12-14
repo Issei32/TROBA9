@@ -1,33 +1,33 @@
 // src/pages/dashboard/TaiKhoan.jsx
 
-import React, { useState, useEffect } from 'react';
+import { useState, useEffect } from 'react';
 import { 
   Box, Paper, Typography, TextField, Button, Avatar, 
   Grid, Divider, IconButton, CircularProgress
 } from '@mui/material';
+// ICONS
 import PhotoCamera from '@mui/icons-material/PhotoCamera';
 import SaveIcon from '@mui/icons-material/Save';
 import EditIcon from '@mui/icons-material/Edit';
 import CancelIcon from '@mui/icons-material/Close';
-
+// IMPORT FIREBASE
 import { useAuth } from '../../hooks/useAuth';
 import useImageUpload from '../../hooks/useImageUpload'; // Import Hook mới
 import { updateProfile } from "firebase/auth";
 import { doc, getDoc, setDoc } from "firebase/firestore";
 import { db, auth } from '../../firebase/firebase';
 import { useSnackbar } from 'notistack';
-
+// --- MAIN COMPONENT TAI KHOAN ---
 function TaiKhoan() {
   const { user } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
-  
   // Sử dụng Hook upload ảnh
   const { uploadImage, uploading: isUploadingImage } = useImageUpload();
-
+  // State chỉnh sửa
   const [isEditing, setIsEditing] = useState(false);
   const [loading, setLoading] = useState(false);
 
-  // Form State
+  // State thông tin người dùng
   const [displayName, setDisplayName] = useState('');
   const [phoneNumber, setPhoneNumber] = useState('');
   const [photoURL, setPhotoURL] = useState('');
@@ -38,7 +38,7 @@ function TaiKhoan() {
     if (user) {
       setDisplayName(user.displayName || '');
       setPhotoURL(user.photoURL || '');
-
+      // Lấy thêm thông tin phụ từ Firestore
       const fetchExtraInfo = async () => {
         try {
           const docRef = doc(db, "users", user.uid);
@@ -104,7 +104,7 @@ function TaiKhoan() {
       setLoading(false);
     }
   };
-
+  // Hủy bỏ chỉnh sửa
   const handleCancel = () => {
     setIsEditing(false);
     setDisplayName(user.displayName || '');

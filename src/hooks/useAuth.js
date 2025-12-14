@@ -1,14 +1,13 @@
 // src/hooks/useAuth.js
-
 import { useState, useEffect } from 'react';
 // Import 'auth' từ file config firebase của bạn
 import { auth } from '../firebase/firebase';
 import { onAuthStateChanged } from 'firebase/auth';
 
-// Đây là một "Custom Hook"
+// Tạo hook useAuth để cung cấp thông tin xác thực người dùng
 export function useAuth() {
-  const [currentUser, setCurrentUser] = useState(null);
-  const [loading, setLoading] = useState(true);
+  const [currentUser, setCurrentUser] = useState(null); // Lưu thông tin user
+  const [loading, setLoading] = useState(true); // Trạng thái đang tải
 
   useEffect(() => {
     // onAuthStateChanged là hàm "lắng nghe" của Firebase.

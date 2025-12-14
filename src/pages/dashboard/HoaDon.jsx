@@ -1,12 +1,10 @@
 // src/pages/dashboard/HoaDon.jsx
-
 import React, { useState, useEffect, useCallback } from "react";
 import { Link } from "react-router-dom";
 import {
   Button, TextField, InputAdornment, Box, FormControl, InputLabel, Select, MenuItem,
   Typography, Card, CardContent, Avatar, Paper, Chip, Dialog, DialogTitle, DialogContent, List, ListItem, ListItemText, Divider, ListItemIcon
 } from "@mui/material";
-
 // Icons
 import AddIcon from "@mui/icons-material/Add";
 import SearchIcon from "@mui/icons-material/Search";
@@ -22,7 +20,6 @@ import WaterDropIcon from '@mui/icons-material/WaterDrop';
 import ChevronRightIcon from '@mui/icons-material/ChevronRight';
 import RefreshIcon from '@mui/icons-material/Refresh';
 import Tooltip from '@mui/material/Tooltip';
-
 // Components & Hooks
 import ActionMenu from "../../components/ActionMenu";
 import PaymentModal from "../../components/PaymentModal";
@@ -34,7 +31,6 @@ import { useAuth } from "../../hooks/useAuth";
 // Firebase Imports (QUAN TRỌNG: Thêm writeBatch)
 import { 
   collection, query, getDocs, deleteDoc, doc, 
-  // Bỏ updateDoc đơn lẻ, thêm writeBatch
   writeBatch, 
   orderBy, limit, startAfter, where,
   getCountFromServer, getAggregateFromServer, sum, getDoc 
@@ -334,8 +330,8 @@ function HoaDon() {
   };
 
   // --- HELPERS UI ---
-  const getRoomName = (phongId) => rooms.find((r) => r.id === phongId)?.maPhong || "---";
-  
+  const getRoomName = (phongId) => rooms.find((r) => r.id === phongId)?.maPhong || "---"; // Lấy mã phòng từ ID
+  // Hiển thị tên khách thuê trong hóa đơn
   const renderTenantCell = (invoice) => {
     const tenantIds = invoice.khachThueIds || [];
     if (tenantIds.length === 0) return "---";
@@ -359,6 +355,7 @@ function HoaDon() {
     );
   };
 
+  // --- HELPERS UI: HIỂN THỊ CHỈ SỐ ĐIỆN NƯỚC ---
   const renderMeterReading = (invoice) => (
     <Box sx={{ fontSize: "0.85rem", color: '#555', display: 'flex', flexDirection: 'column', alignItems: 'center', justifyContent: 'center' }}>
       <div style={{ marginBottom: '4px', display: 'flex', alignItems: 'center', gap: '4px' }}>
@@ -372,6 +369,7 @@ function HoaDon() {
     </Box>
   );
 
+  // --- HELPERS UI: HIỂN THỊ TAG TRẠNG THÁI ---
   const renderStatusTag = (status) => {
     let color = 'default';
     if (status === 'Đã thanh toán') color = 'success';
@@ -416,9 +414,6 @@ function HoaDon() {
             helperText={isSearching ? "Đang tìm kiếm theo Mã Hóa đơn" : ""}
           />
           
-          
-          
-          
           <FormControl sx={{ minWidth: 200 }} size="small">
             <InputLabel>Sắp xếp theo</InputLabel>
             <Select 
@@ -461,7 +456,6 @@ function HoaDon() {
               <tbody>
                 {invoices.map((inv) => (
                   <tr key={inv.id}>
-                    {/* Bỏ maxWidth và overflow để hiển thị hết Mã Hóa đơn */}
                     <td style={{ whiteSpace: 'nowrap' }}><strong>{inv.maHoaDon}</strong></td>
                     <td>{getRoomName(inv.phongId)}</td>
                     <td>{renderTenantCell(inv)}</td>

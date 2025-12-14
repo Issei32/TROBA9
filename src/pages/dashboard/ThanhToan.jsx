@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import {
   Button, TextField, InputAdornment, Box, IconButton, Tooltip, Typography,
   Card, CardContent, Avatar, Paper, Chip
@@ -52,14 +52,13 @@ function StatCard({ title, value, icon, color, subText }) {
     </Card>
   );
 }
-
+// Hàm định dạng số thành định dạng VND
 const formatVND = (value) => (Number(value) || 0).toLocaleString('vi-VN') + ' đ';
-
+// --- MAIN COMPONENT ---
 function ThanhToan() {
   const { rooms } = useDashboardData();
   const { user } = useAuth();
   const { enqueueSnackbar } = useSnackbar();
-
   const [invoices, setInvoices] = useState([]);
   const [transactions, setTransactions] = useState([]);
   const [loadingData, setLoadingData] = useState(true);
@@ -74,7 +73,6 @@ function ThanhToan() {
   const [userRole, setUserRole] = useState(null);
 
   // --- 1. DATA FETCHING & ROLE ---
-
   // 1.1 Lấy Role User
   useEffect(() => {
     const fetchRole = async () => {
@@ -120,12 +118,11 @@ function ThanhToan() {
   }, []);
 
   // --- 2. LOGIC TÍNH TOÁN ---
-  
+    // 2.1 Thống kê
   const stats = useMemo(() => {
     let totalCount = transactions.length;
     let ckCount = 0; let cashCount = 0; let walletCount = 0;
     let totalAmount = 0;
-
     transactions.forEach(t => {
       if (t.hinhThuc === 'Chuyển khoản') ckCount++;
       if (t.hinhThuc === 'Tiền mặt') cashCount++;
@@ -134,7 +131,7 @@ function ThanhToan() {
     });
     return { totalCount, ckCount, cashCount, walletCount, totalAmount };
   }, [transactions]);
-
+// 2.2 Lọc giao dịch theo từ khóa tìm kiếm
   const filteredTransactions = transactions.filter(t =>
     (t.maHoaDon || '').toLowerCase().includes(searchTerm.toLowerCase()) ||
     (t.ghiChu || '').toLowerCase().includes(searchTerm.toLowerCase())

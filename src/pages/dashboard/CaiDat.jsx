@@ -1,24 +1,24 @@
 // src/pages/dashboard/CaiDat.jsx
 
-import React, { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import {
   Box, Typography, TextField, Button, Grid,
   Switch, FormControlLabel, Card, CardContent,
   InputAdornment
 } from '@mui/material';
+// ICONS
 import SaveIcon from '@mui/icons-material/Save';
 import SettingsSuggestIcon from '@mui/icons-material/SettingsSuggest';
 import DarkModeIcon from '@mui/icons-material/DarkMode';
 import CancelIcon from '@mui/icons-material/Cancel';
-
+// IMPORT FIREBASE
 import { doc, getDoc, setDoc } from "firebase/firestore";
 import { db } from '../../firebase/firebase';
 import { useSnackbar } from 'notistack';
-
 // Import hook chặn trang
 import { useBlocker } from 'react-router-dom';
 import ConfirmDialog from '../../components/ConfirmDialog';
-
+// --- MAIN COMPONENT CÀI ĐẶT ---
 function CaiDat() {
   const { enqueueSnackbar } = useSnackbar();
   const [loading, setLoading] = useState(false);

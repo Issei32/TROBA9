@@ -1,4 +1,4 @@
-import React, { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import {
   Button, TextField, InputAdornment, Box, Menu, MenuItem, Chip,
   Card, CardContent, Avatar, Typography, Paper, ListItemIcon, ListItemText, TablePagination
@@ -54,7 +54,9 @@ function StatCard({ title, value, icon, color }) {
 function SuCo() {
   const { rooms, contracts, tenants } = useDashboardData();
   const { user } = useAuth(); // Lấy user hiện tại
-  const { enqueueSnackbar } = useSnackbar();
+  const { enqueueSnackbar } = useSnackbar(); // Thông báo
+
+  // Pagination State
   const [page, setPage] = useState(0); // Trang hiện tại
   const [rowsPerPage, setRowsPerPage] = useState(10); // Số dòng mỗi trang
   const handleChangePage = (event, newPage) => {
@@ -431,7 +433,6 @@ function SuCo() {
           readOnly={isViewMode}
         />
       )}
-
       <ConfirmDialog
         open={deleteDialog.open}
         onClose={() => setDeleteDialog({ ...deleteDialog, open: false })}

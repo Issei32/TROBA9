@@ -142,7 +142,7 @@ function TenantDetailModal({ open, onClose, tenant, onPreviewImage }) {
     </Dialog>
   );
 }
-
+// --- MAIN COMPONENT: KHACH THUE PAGE ---
 function KhachThue() {
   const { rooms, tenants, loading } = useDashboardData();
   const { user } = useAuth(); 
@@ -153,7 +153,6 @@ function KhachThue() {
   const [rowsPerPage, setRowsPerPage] = useState(10); 
   const handleChangePage = (event, newPage) => { setPage(newPage); }; 
   const handleChangeRowsPerPage = (event) => { setRowsPerPage(parseInt(event.target.value, 10)); setPage(0); }; 
-
   const [searchTerm, setSearchTerm] = useState("");
   const [isAddPopupOpen, setIsAddPopupOpen] = useState(false);
   const [tenantToEdit, setTenantToEdit] = useState(null);
@@ -206,6 +205,7 @@ function KhachThue() {
     }
   };
 
+  // Xử lý xóa khách thuê
   const handleDeleteTenant = (tenant) => {
     if (tenant.trangThai === "Đang thuê") {
       enqueueSnackbar('Khách đang thuê phòng. Vui lòng hủy hợp đồng trước khi xóa!', { variant: 'warning' });
@@ -213,7 +213,7 @@ function KhachThue() {
     }
     setDeleteDialog({ open: true, item: tenant });
   };
-
+  // Xác nhận xóa khách thuê
   const handleConfirmDelete = async () => {
     if (deleteDialog.item) {
       try {
@@ -227,7 +227,7 @@ function KhachThue() {
       }
     }
   };
-
+  // Hủy xóa khách thuê
   const renderStatusTag = (status) => {
     let color = 'default';
     if (status === 'Đang thuê') color = 'success';
@@ -235,7 +235,7 @@ function KhachThue() {
     else if (status === 'Đã trả phòng') color = 'default';
     return <Chip label={status} color={color} size="small" variant="outlined" sx={{ fontWeight: 600 }} />;
   };
-
+  // Lấy tên phòng từ phòngId
   const getRoomName = (tenant) => {
     if (tenant.trangThai !== "Đang thuê" || !tenant.phongId) return "---";
     const room = rooms.find((r) => r.id === tenant.phongId);

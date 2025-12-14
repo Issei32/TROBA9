@@ -1,12 +1,12 @@
 // src/pages/dashboard/CreateInvoicePage.jsx
 
-import React, { useState, useEffect, useMemo } from "react";
+import { useState, useEffect, useMemo } from "react";
 import { useNavigate } from "react-router-dom";
 import { useDashboardData } from "../../layouts/MainLayout";
 import {
-  Box, Button, Stepper, Step, StepLabel, StepButton,
+  Box, Button, Stepper, Step, StepButton,
   TextField, FormControl, InputLabel, Select, MenuItem,
-  Typography, IconButton, OutlinedInput, ListItemText,
+  Typography, IconButton,
   Checkbox, FormControlLabel 
 } from "@mui/material";
 import { DatePicker } from "@mui/x-date-pickers/DatePicker";

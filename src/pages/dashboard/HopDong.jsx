@@ -1,5 +1,4 @@
 // src/pages/dashboard/HopDong.jsx
-
 import React, { useState, useEffect, useMemo } from 'react';
 import {
   Button, TextField, InputAdornment, Box, FormControl, InputLabel, Select, MenuItem,
@@ -7,7 +6,6 @@ import {
 } from '@mui/material';
 import { useTheme } from '@mui/material/styles';
 import { useAuth } from '../../hooks/useAuth';
-
 // Icons
 import AddIcon from '@mui/icons-material/Add';
 import SearchIcon from '@mui/icons-material/Search';
@@ -19,7 +17,6 @@ import EditIcon from '@mui/icons-material/Edit';
 import DeleteIcon from '@mui/icons-material/Delete';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import BlockIcon from '@mui/icons-material/Block';
-
 // Components
 import ContractForm from '../../components/ContractForm';
 import ActionMenu from '../../components/ActionMenu';
@@ -48,9 +45,9 @@ function StatCard({ title, value, icon, color }) {
 }
 
 function HopDong() {
-  const { rooms, tenants, loading } = useDashboardData();
-  const { enqueueSnackbar } = useSnackbar();
-  const theme = useTheme();
+  const { rooms, tenants, loading } = useDashboardData(); // Lấy dữ liệu phòng & khách từ MainLayout
+  const { enqueueSnackbar } = useSnackbar(); // Thông báo
+  const theme = useTheme(); // Theme MUI
   const { user } = useAuth(); // Lấy user
   const [page, setPage] = useState(0); // Trang hiện tại
   const [rowsPerPage, setRowsPerPage] = useState(10); // Số dòng mỗi trang
@@ -61,22 +58,22 @@ function HopDong() {
     setRowsPerPage(parseInt(event.target.value, 10)); // Cập nhật số dòng mỗi trang
     setPage(0);
   }; // Xử lý thay đổi số dòng mỗi trang
-  const [contracts, setContracts] = useState([]);
-  const [loadingContracts, setLoadingContracts] = useState(true);
-  const [searchTerm, setSearchTerm] = useState('');
+  const [contracts, setContracts] = useState([]); // Dữ liệu hợp đồng
+  const [loadingContracts, setLoadingContracts] = useState(true); // Trạng thái tải hợp đồng
+  const [searchTerm, setSearchTerm] = useState(''); // Từ khóa tìm kiếm
   
   // Modal State
-  const [isAddPopupOpen, setIsAddPopupOpen] = useState(false);
-  const [contractToEdit, setContractToEdit] = useState(null);
-  const [sortOrder, setSortOrder] = useState('status');
+  const [isAddPopupOpen, setIsAddPopupOpen] = useState(false); // Thêm/Sửa hợp đồng
+  const [contractToEdit, setContractToEdit] = useState(null); // Hợp đồng đang sửa
+  const [sortOrder, setSortOrder] = useState('status'); // Thứ tự sắp xếp
   
   // Dialogs
-  const [deleteDialog, setDeleteDialog] = useState({ open: false, item: null });
-  const [cancelDialog, setCancelDialog] = useState({ open: false, item: null });
-  const [isViewMode, setIsViewMode] = useState(false);
+  const [deleteDialog, setDeleteDialog] = useState({ open: false, item: null }); // Xóa hợp đồng
+  const [cancelDialog, setCancelDialog] = useState({ open: false, item: null }); // Hủy hợp đồng
+  const [isViewMode, setIsViewMode] = useState(false); // Chế độ xem hợp đồng
   
   // Role State
-  const [userRole, setUserRole] = useState(null);
+  const [userRole, setUserRole] = useState(null); // Lưu role của user
 
   // --- 1. LẤY ROLE USER ---
   useEffect(() => {
@@ -85,33 +82,33 @@ function HopDong() {
         try {
           const userDoc = await getDoc(doc(db, "users", user.uid));
           if (userDoc.exists()) {
-            setUserRole(userDoc.data().role || 'staff');
+            setUserRole(userDoc.data().role || 'staff'); // Mặc định là 'staff' nếu không có role
           }
         } catch (error) {
-          console.error("Lỗi lấy role:", error);
+          console.error("Lỗi lấy role:", error); // Ghi lỗi ra console
         }
       }
-    };
-    fetchRole();
-  }, [user]);
+    }; 
+    fetchRole(); // Gọi hàm lấy role
+  }, [user]); // Chạy lại khi 'user' thay đổi
 
   // --- 2. DATA FETCHING ---
   useEffect(() => {
-    const q = query(collection(db, "hop-dong"));
-    const unsubscribe = onSnapshot(q, (querySnapshot) => {
-      const contractsList = [];
-      querySnapshot.forEach((doc) => { contractsList.push({ id: doc.id, ...doc.data() }); });
-      setContracts(contractsList);
-      setLoadingContracts(false);
+    const q = query(collection(db, "hop-dong")); // Tham chiếu tới collection "hop-dong"
+    const unsubscribe = onSnapshot(q, (querySnapshot) => { 
+      const contractsList = []; // Mảng tạm lưu hợp đồng
+      querySnapshot.forEach((doc) => { contractsList.push({ id: doc.id, ...doc.data() }); }); // Đẩy dữ liệu vào mảng
+      setContracts(contractsList); // Cập nhật state
+      setLoadingContracts(false); // Tắt trạng thái tải
     });
-    return () => unsubscribe();
+    return () => unsubscribe(); // Cleanup: dừng lắng nghe khi component unmount
   }, []);
 
   // --- 3. HANDLERS ---
-
-  const handleSubmitForm = async (baseData) => {
+  // Xử lý lưu (thêm/sửa) hợp đồng
+  const handleSubmitForm = async (baseData) => { 
     try {
-      const batch = writeBatch(db);
+      const batch = writeBatch(db); // Bắt đầu batch
       
       // Thông tin người thao tác (Audit Log)
       const actorInfo = {
@@ -122,26 +119,25 @@ function HopDong() {
 
       if (contractToEdit) {
         // === CẬP NHẬT HỢP ĐỒNG ===
-        const hopDongData = { 
+        const hopDongData = { // Dữ liệu hợp đồng để cập nhật
           ...baseData, 
           updatedBy: actorInfo, 
           updatedAt: new Date() 
-        };
-        
-        const contractRef = doc(db, "hop-dong", contractToEdit.id);
-        batch.update(contractRef, hopDongData);
+        }; 
+        const contractRef = doc(db, "hop-dong", contractToEdit.id); // Tham chiếu tới hợp đồng cần cập nhật
+        batch.update(contractRef, hopDongData); 
 
-        // Logic cập nhật trạng thái phòng/khách khi sửa HĐ
-        if (hopDongData.trangThai === "Hoạt động") {
+        // Logic cập nhật trạng thái phòng/khách khi sửa Hợp đồng
+        if (hopDongData.trangThai === "Hoạt động") { 
             if (hopDongData.phongId) {
                 const roomRef = doc(db, "phong-tro", hopDongData.phongId);
                 batch.update(roomRef, { trangThai: "Đã thuê", nguoiThueId: hopDongData.nguoiDaiDienId, hopDongId: contractToEdit.id });
-            }
+            } 
             if (hopDongData.khachThueIds && hopDongData.khachThueIds.length > 0) {
                 hopDongData.khachThueIds.forEach(tenantId => {
                     const tenantRef = doc(db, "nguoi-thue", tenantId);
                     batch.update(tenantRef, { trangThai: "Đang thuê", phongId: hopDongData.phongId, hopDongId: contractToEdit.id });
-                });
+                }); 
             }
         } else if (hopDongData.trangThai === "Đã hủy" || hopDongData.trangThai === "Đã hết hạn") {
              if (hopDongData.phongId) {
@@ -156,9 +152,9 @@ function HopDong() {
             }
         }
         
-        await batch.commit();
-        enqueueSnackbar('Cập nhật hợp đồng thành công!', { variant: 'success' });
-        setContractToEdit(null);
+        await batch.commit(); 
+        enqueueSnackbar('Cập nhật hợp đồng thành công!', { variant: 'success' }); 
+        setContractToEdit(null); 
       } else {
         // === TẠO HỢP ĐỒNG MỚI ===
         const hopDongData = {
@@ -168,13 +164,13 @@ function HopDong() {
           updatedAt: new Date(),
           updatedBy: actorInfo
         };
-        
+        // Tạo hợp đồng mới
         const contractRef = doc(collection(db, "hop-dong"));
-        batch.set(contractRef, hopDongData); // Dùng set cho doc mới tạo ref
+        batch.set(contractRef, hopDongData); // Lưu hợp đồng mới
 
         // Cập nhật Phòng -> Đã thuê
         const roomRef = doc(db, "phong-tro", hopDongData.phongId);
-        batch.update(roomRef, { trangThai: "Đã thuê", nguoiThueId: hopDongData.nguoiDaiDienId, hopDongId: contractRef.id });
+        batch.update(roomRef, { trangThai: "Đã thuê", nguoiThueId: hopDongData.nguoiDaiDienId, hopDongId: contractRef.id }); 
 
         // Cập nhật Khách -> Đang thuê
         hopDongData.khachThueIds.forEach(tenantId => {
@@ -182,7 +178,7 @@ function HopDong() {
           batch.update(tenantRef, { trangThai: "Đang thuê", phongId: hopDongData.phongId, hopDongId: contractRef.id });
         });
 
-        await batch.commit();
+        await batch.commit(); 
         enqueueSnackbar('Tạo hợp đồng mới thành công!', { variant: 'success' });
         setIsAddPopupOpen(false);
       }
@@ -196,22 +192,22 @@ function HopDong() {
     // Nhân viên cũng được quyền Hủy hợp đồng (Nghiệp vụ thông thường)
     setCancelDialog({ open: true, item: contract });
   };
-
+  // Xác nhận hủy hợp đồng
   const handleConfirmCancel = async () => {
     const contract = cancelDialog.item;
     if (!contract) return;
-    
+    // Thực hiện hủy hợp đồng
     try {
       const batch = writeBatch(db);
       const contractRef = doc(db, "hop-dong", contract.id);
-      
+      // Thông tin người thao tác (Audit Log)
       const actorInfo = {
         uid: user.uid,
         email: user.email,
         name: user.displayName || 'N/A'
       };
 
-      // Cập nhật trạng thái HĐ và ghi Log người hủy
+      // Cập nhật trạng thái Hợp Đồng và ghi Log người hủy
       batch.update(contractRef, { 
         trangThai: "Đã hủy",
         ngayKetThuc: dayjs().format('YYYY-MM-DD'),
@@ -241,7 +237,7 @@ function HopDong() {
       setCancelDialog({ open: false, item: null });
     }
   };
-
+  // Xử lý xóa hợp đồng
   const handleDeleteContract = (contract) => {
     // Kiểm tra Role ngay tại đây (Double check)
     if (userRole !== 'admin') {
@@ -250,7 +246,7 @@ function HopDong() {
     }
     setDeleteDialog({ open: true, item: contract });
   };
-
+  // Xác nhận xóa hợp đồng
   const handleConfirmDelete = async () => {
     const contract = deleteDialog.item;
     if (!contract) return;
@@ -283,21 +279,24 @@ function HopDong() {
   };
 
   // --- UI HELPERS ---
+  // Mở popup xem hợp đồng
   const handleViewContract = (contract) => {
     setContractToEdit(contract);
     setIsViewMode(true);
   };
-
+  // Đóng popup thêm/sửa
   const handleClosePopup = () => {
     setContractToEdit(null);
     setIsViewMode(false);
     setIsAddPopupOpen(false);
   };
-
+  // Lấy tên phòng từ phòngId
   const getRoomName = (phongId) => rooms.find(r => r.id === phongId)?.maPhong || '---';
+  // Lấy tên khách từ nguoiDaiDienId
   const getTenantName = (nguoiDaiDienId) => tenants.find(t => t.id === nguoiDaiDienId)?.hoTen || '---';
+  // Định dạng tiền VND
   const formatVND = (value) => (Number(value) || 0).toLocaleString('vi-VN') + ' đ';
-
+  // Hiển thị tag trạng thái
   const renderStatusTag = (status) => {
     let color = 'default';
     if (status === 'Hoạt động') color = 'success';
@@ -305,7 +304,7 @@ function HopDong() {
     else if (status === 'Đã hủy') color = 'warning';
     return <Chip label={status} color={color} size="small" variant="outlined" sx={{ fontWeight: 600 }} />;
   };
-
+  // Sắp xếp & Lọc hợp đồng
   const sortedContracts = useMemo(() => {
     const sortableContracts = [...contracts];
     switch (sortOrder) {
@@ -316,6 +315,7 @@ function HopDong() {
     }
   }, [contracts, sortOrder]);
 
+  // Lọc theo từ khóa tìm kiếm
   const filteredContracts = sortedContracts.filter(contract => contract.maHopDong?.toLowerCase().includes(searchTerm.toLowerCase()));
   
   // Stats Logic
@@ -333,7 +333,7 @@ function HopDong() {
   });
 
   if (loading || loadingContracts) return <h1>Đang tải dữ liệu...</h1>;
-
+  // === RENDER UI CHÍNH ===
   const containerStyle = { padding: '16px', backgroundColor: theme.palette.background.default, height: '100vh', display: 'flex', flexDirection: 'column', gap: '16px', overflow: 'hidden', boxSizing: 'border-box' };
   const statsGridStyle = { display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: '12px', flexShrink: 0 };
 
