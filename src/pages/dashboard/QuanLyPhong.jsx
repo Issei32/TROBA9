@@ -23,7 +23,7 @@ import ActionMenu from '../../components/ActionMenu';
 import ConfirmDialog from '../../components/ConfirmDialog';
 import { useSnackbar } from 'notistack';
 import { useDashboardData } from '../../layouts/MainLayout';
-import { useAuth } from '../../hooks/useAuth'; // Import useAuth
+import { useAuth } from '../../hooks/useAuth'; 
 import { addDoc, updateDoc, deleteDoc, doc, collection, getDoc } from "firebase/firestore";
 import { db } from '../../firebase/firebase';
 
@@ -237,9 +237,11 @@ function QuanLyPhong() {
       {/* HEADER */}
       <Box sx={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', flexShrink: 0 }}>
         <Typography variant="h5" fontWeight="bold" sx={{ color: '#1a1a1a', fontSize: '1.25rem' }}>Quản lý phòng</Typography>
+        {userRole === 'admin' && (
         <Button variant="contained" startIcon={<AddIcon />} onClick={() => setIsAddPopupOpen(true)} sx={{ fontWeight: 'bold', backgroundColor: 'black', '&:hover': { backgroundColor: '#333' }, textTransform: 'none', borderRadius: '8px' }}>
           Thêm phòng mới
         </Button>
+        )}
       </Box>
 
       {/* STATS */}
