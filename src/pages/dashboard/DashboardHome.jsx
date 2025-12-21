@@ -6,14 +6,17 @@ import {
   Box, Paper, Typography, Avatar, Card, CardContent, List, ListItem,
   ListItemAvatar, ListItemText, Divider, Chip, CircularProgress
 } from "@mui/material";
+// Firebase
+import { collection, query, where, onSnapshot } from "firebase/firestore";
+import { db } from "../../firebase/firebase";
 
 // Icons
 import HomeWorkIcon from "@mui/icons-material/HomeWork";
 import AttachMoneyIcon from "@mui/icons-material/AttachMoney";
-import WarningAmberIcon from "@mui/icons-material/WarningAmber";
 import EventBusyIcon from "@mui/icons-material/EventBusy";
 import TrendingUpIcon from "@mui/icons-material/TrendingUp";
 import PaymentIcon from '@mui/icons-material/Payment';
+import ReportProblemIcon from '@mui/icons-material/ReportProblem'; 
 
 import {
   LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, Legend, ResponsiveContainer,
@@ -50,8 +53,22 @@ function StatCard({ title, value, icon, color, subText }) {
 const formatVND = (value) => (Number(value) || 0).toLocaleString("vi-VN") + " đ";
 
 function DashboardHome() {
-  // Lấy dữ liệu từ Context (Đảm bảo MainLayout đã cập nhật để có transactions)
   const { rooms, invoices, contracts, transactions, loading, isSidebarCollapsed } = useDashboardData();
+
+  //--- STATE CHO SỰ CỐ MỚI ---
+  const [newIncidentsCount, setNewIncidentsCount] = useState(0);
+
+  //--- LẤY DỮ LIỆU SỰ CỐ MỚI REALTIME---
+  useEffect(() => {
+    // Query đếm các sự cố có trạng thái là 'Mới'
+    const q = query(collection(db, "su-co"), where("trangThai", "==", "Mới"));
+    
+    const unsubscribe = onSnapshot(q, (snapshot) => {
+      setNewIncidentsCount(snapshot.size); // Lấy số lượng document trả về
+    });
+
+    return () => unsubscribe();
+  }, []);
 
   //--- LOGIC XỬ LÝ LAG CHART
   const [isChartReady, setIsChartReady] = useState(true);
@@ -66,15 +83,12 @@ function DashboardHome() {
   //--- LOGIC TÍNH TOÁN THỐNG KÊ ---
   const stats = useMemo(() => {
     const now = dayjs();
-    const currentMonth = now.month(); // 0-11
+    const currentMonth = now.month();
     const currentYear = now.year();
-
     let revenueMonth = 0;
     let revenueYear = 0;
-    let overdueInvoicesCount = 0;
     let expiringContractsList = [];
     
-    // 1. Tính toán từ GIAO DỊCH (transactions)
     const lineChartData = Array.from({ length: 12 }, (_, i) => ({
       name: `T${i + 1}`,
       doanhThu: 0,
@@ -82,7 +96,6 @@ function DashboardHome() {
 
     if (transactions) {
         transactions.forEach(trans => {
-            // Xử lý an toàn ngày tháng
             const rawDate = trans.ngay || trans.thoiGianTao;
             const transDate = rawDate?.toDate ? dayjs(rawDate.toDate()) : dayjs(rawDate);
             
@@ -102,19 +115,6 @@ function DashboardHome() {
             }
         });
     }
-
-    // 2. Đếm hóa đơn quá hạn
-    if (invoices) {
-      invoices.forEach((inv) => {
-        if (inv.trangThai !== "Đã thanh toán" && inv.hanThanhToan) {
-          if (dayjs(inv.hanThanhToan).isBefore(now, "day")) {
-            overdueInvoicesCount++;
-          }
-        }
-      });
-    }
-
-    // 3. Đếm hợp đồng sắp hết hạn
     if (contracts) {
       contracts.forEach((c) => {
         if (c.trangThai === "Hoạt động" && c.ngayKetThuc) {
@@ -126,8 +126,6 @@ function DashboardHome() {
         }
       });
     }
-
-    // 4. Lấy giao dịch gần đây
     const recentTransactions = transactions ? transactions.slice(0, 5) : [];
     const recentTransactionsWithRoom = recentTransactions.map(t => {
         const roomName = rooms.find(r => r.id === t.phongId)?.maPhong || "---";
@@ -142,14 +140,13 @@ function DashboardHome() {
     return {
       revenueMonth,
       revenueYear,
-      overdueInvoicesCount,
       expiringContractsCount: expiringContractsList.length,
       lineChartData,
       recentTransactions: recentTransactionsWithRoom,
     };
   }, [invoices, contracts, rooms, transactions]);
 
-  // Biểu đồ tròn (Tách riêng ra khỏi stats)
+  // Biểu đồ tròn
   const pieChartData = useMemo(() => {
     const total = rooms.length;
     const empty = rooms.filter((r) => r.trangThai === "Trống").length;
@@ -192,7 +189,15 @@ function DashboardHome() {
           subText={`Năm: ${new Intl.NumberFormat("vi-VN", { notation: "compact" }).format(stats.revenueYear)}`}
         />
         <StatCard title="Tổng số phòng" value={totalRooms} icon={<HomeWorkIcon />} color="#1890ff" subText={`Trống: ${availableRooms}`} />
-        <StatCard title="Hóa đơn quá hạn" value={stats.overdueInvoicesCount} icon={<WarningAmberIcon />} color="#ff4842" subText="Xử lý ngay" />
+        <StatCard 
+          title="Sự cố mới" 
+          value={newIncidentsCount} 
+          icon={<ReportProblemIcon />} 
+          color="#ff4842" 
+          subText="Chưa xử lý" 
+        />
+        {/* ------------------------------------------------ */}
+
         <StatCard title="Hợp đồng sắp hết hạn" value={stats.expiringContractsCount} icon={<EventBusyIcon />} color="#ffc107" subText="< 30 ngày" />
       </div>
 
@@ -235,7 +240,6 @@ function DashboardHome() {
                   <>
                     <ResponsiveContainer width="100%" height="100%">
                       <PieChart>
-                        {/* ĐÃ SỬA: Dùng pieChartData trực tiếp, không qua stats */}
                         <Pie data={pieChartData} cx="50%" cy="50%" innerRadius="60%" outerRadius="80%" paddingAngle={5} dataKey="value">
                           {pieChartData.map((entry, index) => (
                             <Cell key={`cell-${index}`} fill={COLORS[index % COLORS.length]} />
@@ -253,7 +257,6 @@ function DashboardHome() {
                 )}
               </Box>
               <Box sx={{ display: "flex", justifyContent: "center", gap: 2, mt: 1 }}>
-                {/* ĐÃ SỬA: Dùng pieChartData trực tiếp */}
                 {pieChartData.map((entry, index) => (
                   <Box key={index} sx={{ display: "flex", alignItems: "center", gap: 0.5 }}>
                     <Box sx={{ width: 8, height: 8, borderRadius: "50%", bgcolor: COLORS[index] }} />

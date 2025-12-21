@@ -9,7 +9,7 @@ import AddPhotoAlternateIcon from '@mui/icons-material/AddPhotoAlternate';
 import CloudUploadIcon from '@mui/icons-material/CloudUpload';
 import VisibilityIcon from '@mui/icons-material/Visibility';
 import { useSnackbar } from 'notistack';
-import dayjs from 'dayjs'; // Import thêm dayjs để format ngày
+import dayjs from 'dayjs'; 
 
 // 1. IMPORT HOOK MỚI
 import useImageUpload from '../hooks/useImageUpload';
@@ -43,10 +43,8 @@ const uploadBoxStyle = {
 
 function IncidentForm({ open, onClose, onSubmit, rooms, contracts, tenants, initialData = null, readOnly = false }) {
   const { enqueueSnackbar } = useSnackbar();
-  
   // 2. SỬ DỤNG HOOK UPLOAD
   const { uploadImage, uploading: isUploadingImage } = useImageUpload();
-
   const [phongId, setPhongId] = useState('');
   const [tenNguoiBao, setTenNguoiBao] = useState('');
   const [tieuDe, setTieuDe] = useState('');
@@ -55,8 +53,8 @@ function IncidentForm({ open, onClose, onSubmit, rooms, contracts, tenants, init
   const [images, setImages] = useState([]);
   const [isLoading, setIsLoading] = useState(false);
   const [previewImage, setPreviewImage] = useState(null);
-
   const isEditMode = !!initialData;
+  const filteredRooms = rooms.filter(r => r.trangThai === 'Đã thuê' || r.id === phongId);
 
   useEffect(() => {
     if (open) {
@@ -116,8 +114,8 @@ function IncidentForm({ open, onClose, onSubmit, rooms, contracts, tenants, init
     try {
       // 3. LOGIC UPLOAD ẢNH MỚI
       const imageUrls = await Promise.all(images.map(async (img) => {
-        if (typeof img === 'string') return img; // Giữ nguyên URL cũ
-        const url = await uploadImage(img); // Upload ảnh mới
+        if (typeof img === 'string') return img; 
+        const url = await uploadImage(img); 
         return url;
       }));
 
@@ -168,7 +166,16 @@ function IncidentForm({ open, onClose, onSubmit, rooms, contracts, tenants, init
                     MenuProps={{ PaperProps: { sx: { borderRadius: '8px', mt: 1 } } }}
                   >
                     <MenuItem value="" disabled><em>Chọn</em></MenuItem>
-                    {rooms.map(r => <MenuItem key={r.id} value={r.id}>{r.maPhong}</MenuItem>)}
+                    {filteredRooms.map(r => (
+                      <MenuItem key={r.id} value={r.id}>
+                        {r.maPhong}
+                      </MenuItem>
+                    ))}
+                    {filteredRooms.length === 0 && (
+                      <MenuItem disabled sx={{ fontSize: '13px', color: '#999' }}>
+                        Không có phòng nào đang thuê
+                      </MenuItem>
+                    )}
                   </Select>
                 </FormControl>
               </div>
@@ -194,7 +201,6 @@ function IncidentForm({ open, onClose, onSubmit, rooms, contracts, tenants, init
                   </Box>
                 </div>
               )}
-              {/* ============================================= */}
 
               <div style={span2}>
                 <Typography sx={labelStyle}>Tiêu đề</Typography>
