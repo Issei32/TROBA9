@@ -218,7 +218,7 @@ function CaiDat() {
           </Card>
         </Grid>
 
-        {/* CỘT 2: GIAO DIỆN */}
+        {/* CỘT 2: GIAO DIỆN 
         <Grid item xs={12} md={6}>
           <Card sx={{ borderRadius: '12px', boxShadow: '0 2px 10px rgba(0,0,0,0.05)', height: '100%' }}>
             <CardContent>
@@ -244,7 +244,7 @@ function CaiDat() {
               </Box>
             </CardContent>
           </Card>
-        </Grid>
+        </Grid> */}
 
         {/* KHU VỰC NÚT BẤM - CHỈ HIỆN NẾU LÀ ADMIN VÀ CÓ THAY ĐỔI */}
         <Grid item xs={12} sx={{ display: 'flex', justifyContent: 'flex-end', gap: 2, alignItems: 'center', minHeight: '60px' }}>
