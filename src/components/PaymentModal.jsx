@@ -1,6 +1,6 @@
 // src/components/PaymentModal.jsx
 
-import React, { useState, useEffect, useMemo } from 'react';
+import { useState, useEffect, useMemo } from 'react';
 import {
   Dialog, DialogActions, DialogContent, DialogTitle,
   Button, TextField, FormControl, InputLabel, Select, MenuItem,
